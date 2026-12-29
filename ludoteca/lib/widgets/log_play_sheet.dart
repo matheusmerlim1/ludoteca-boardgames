@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import '../data/score_tables.dart';
 import '../models/game.dart';
 import '../models/play.dart';
 import '../models/play_score.dart';
+import '../screens/score_table_screen.dart';
 import '../state/collection_store.dart';
 import '../theme.dart';
 import '../utils/format.dart';
 import 'play_timer.dart';
 import 'score_editor.dart';
+import 'score_table_icon.dart';
 
 /// Como a duração da partida foi informada.
 enum _ModoDuracao {
@@ -110,6 +113,34 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
   int? _itemId;
 
   late List<PlayScore> _placar = widget.placarInicial;
+
+  /// Sobe quando a tabela de pontuação devolve um placar: o `ScoreEditor`
+  /// guarda os próprios campos e só relê o placar se nascer de novo.
+  int _versaoDoPlacar = 0;
+
+  Game? get _caixa =>
+      widget.itens.where((i) => i.id != null && i.id == _itemId).firstOrNull;
+
+  Future<void> _marcarPontuacao() async {
+    FocusScope.of(context).unfocus();
+    final placar = await ScoreTableScreen.abrir(
+      context,
+      jogo: widget.game,
+      caixa: _caixa,
+      placar: _placar,
+      jogadores: _players,
+      sugestoes: widget.sugestoesDeNome,
+      colecao: [
+        for (final e in context.read<CollectionStore>().allEntries) e.game,
+      ],
+    );
+    if (placar == null || !mounted) return;
+    setState(() {
+      _placar = placar;
+      _players = placar.length;
+      _versaoDoPlacar++;
+    });
+  }
 
   @override
   void initState() {
@@ -331,8 +362,16 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
             ),
             const SizedBox(height: 18),
 
+            _BotaoPontuacao(
+              jogo: _caixa ?? widget.game,
+              jogoPai: widget.game,
+              onTap: _marcarPontuacao,
+            ),
+            const SizedBox(height: 12),
+
             ScoreEditor(
-              inicial: widget.placarInicial,
+              key: ValueKey(_versaoDoPlacar),
+              inicial: _placar,
               sugestoes: widget.sugestoesDeNome,
               onChanged: (p) => _placar = p,
             ),
@@ -437,6 +476,42 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
         itemGameId: _itemId,
       ),
     ));
+  }
+}
+
+/// "Marcar pontuação", com o ícone do jogo ao lado.
+class _BotaoPontuacao extends StatelessWidget {
+  const _BotaoPontuacao({
+    required this.jogo,
+    required this.jogoPai,
+    required this.onTap,
+  });
+
+  final Game jogo;
+  final Game jogoPai;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tabela = tabelaDoJogo(jogo) ?? tabelaDoJogo(jogoPai);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        onTap: onTap,
+        leading: ScoreTableIcon(
+          tabela: tabela ?? tabelaGeral,
+          jogo: jogo,
+          tamanho: 44,
+        ),
+        title: const Text('Marcar pontuação'),
+        subtitle: Text(
+          tabela == null
+              ? 'Tabela geral, com rodadas'
+              : 'Tabela de ${tabela.nome}',
+        ),
+        trailing: const Icon(Icons.chevron_right),
+      ),
+    );
   }
 }
 

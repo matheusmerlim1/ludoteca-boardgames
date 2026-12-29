@@ -474,12 +474,16 @@ void main() {
       caminho,
       options: OpenDatabaseOptions(
         version: 11,
-        onCreate: (db, v) => db.execute('''
+        onCreate: (db, v) async {
+          // O passo 12 → 13 acrescenta uma coluna aqui.
+          await db.execute('CREATE TABLE play_scores (id INTEGER PRIMARY KEY)');
+          await db.execute('''
           CREATE TABLE plays (
             id INTEGER PRIMARY KEY, duration_minutes INTEGER,
             cj_play_id INTEGER, cj_pendente INTEGER NOT NULL DEFAULT 0,
             cj_erro TEXT)
-        '''),
+          ''');
+        },
       ),
     );
     await antigo.insert('plays', {'id': 1, 'cj_play_id': 65454});             // média: volta

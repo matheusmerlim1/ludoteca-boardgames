@@ -207,6 +207,25 @@ Os nomes já usados viram sugestões de um toque — você joga quase sempre com
 mesmas pessoas, e redigitar no teclado do celular toda vez é o tipo de atrito que
 faz parar de anotar.
 
+### Marcar pontuação
+
+Na folha de registrar partida, **Marcar pontuação** abre a tabela do jogo, com a
+capa ao lado: você diz quantos tem de cada coisa e o app faz a conta, inclusive
+as que dependem dos outros jogadores (maiorias, empates divididos). Vale para os
+jogos da coleção, cada um com as suas regras:
+
+- **por pontos**, com rodadas quando o jogo tem (Sushi Go!, Alhambra, SCOUT);
+- **cooperativo**: a mesa ganha ou perde junta, com os pontos dela se houver;
+- **vitória direta**: só o troféu e de que jeito se ganhou.
+
+Jogo sem tabela cai na geral, e "Trocar tabela" lista todas. O preenchimento fica
+em `play_scores.details`, então editar a partida reabre a tabela como estava.
+
+As regras vivem em `data/score_tables.dart`, escritas a partir dos manuais, e os
+testes repetem os exemplos numéricos deles. Tabela que não pôde ser conferida tem
+`aviso`, que aparece na tela. Para acrescentar um jogo, basta uma `TabelaPontos`
+ali e um caso no teste.
+
 ### O mês em círculos
 
 O raio cresce com a **raiz** da contagem de partidas, porque o que o olho compara
@@ -489,8 +508,10 @@ ludoteca/lib/
     game.dart                  Game + GameEntry, Ownership, Disposal, LinkKind
     play.dart                  Play (uma partida)
     play_score.dart            PlayScore (jogador, pontos, venceu)
+    score_table.dart           a conta das tabelas de pontuação
   data/
-    database.dart              schema SQLite e migrações (v7)
+    database.dart              schema SQLite e migrações (v13)
+    score_tables.dart          as regras de pontuação de cada jogo
     game_repository.dart       todo o SQL vive aqui
   services/
     game_catalog.dart          interface de catálogo, neutra de fonte
@@ -513,6 +534,7 @@ ludoteca/lib/
     game_detail_screen.dart    ficha, custos, histórico com placar
     add_game_screen.dart       busca no catálogo
     game_form_screen.dart      cadastro e edição
+    score_table_screen.dart    marcar pontuação na tabela do jogo
     wishlist_screen.dart       lista de desejos e alerta de preço
     costs_screen.dart          gráficos, separados por tópico
     settings_screen.dart       backup, token do BGG, usuário do Comparajogos
@@ -537,7 +559,7 @@ ludoteca/lib/
 Nenhuma tela fala SQL: tudo passa por `game_repository.dart`. As métricas de custo
 são funções puras em `cost_stats.dart`, testadas sem banco e sem widget.
 
-O banco tem migrações versionadas (`onUpgrade`) e está na **v7**. Elas importam
+O banco tem migrações versionadas (`onUpgrade`) e está na **v13**. Elas importam
 mais do que parece: quem já tem o app instalado tem dados no aparelho, e uma
 versão nova abre o banco *antigo* dele. Se o `onUpgrade` falhar, o app quebra ao
 abrir e a coleção fica inacessível — o pior bug possível aqui, porque atinge
@@ -553,6 +575,8 @@ ludoteca/test/
   cost_stats_test.dart           matemática dos custos e das horas
   database_migration_test.dart   abre bancos antigos e roda o onUpgrade
   disposal_scores_test.dart      saída da coleção, troca e placar
+  score_tables_test.dart         a conta de cada jogo, com os exemplos dos manuais
+  score_table_screen_test.dart   a tela de marcar pontuação, com todas as tabelas
   comparajogos_service_test.dart cliente GraphQL com http falso
   comparajogos_envio_test.dart   envio de partidas e fila, contra um Comparajogos falso
   bgg_service_test.dart          cliente do BGG com http falso (401, 202, XML)
@@ -562,7 +586,7 @@ ludoteca/test/
   widgets_smoke_test.dart        gráficos renderizam nos dois temas
 ```
 
-394 testes, todos passando. Os de gráfico não checam aparência — checam que
+438 testes, todos passando. Os de gráfico não checam aparência — checam que
 renderizam sem exceção de painter, sem overflow de layout e com a extensão de tema
 presente, nos dois temas. Os de rede usam `MockClient`. Os de banco usam
 `sqflite_common_ffi`, que roda SQLite de verdade no desktop.

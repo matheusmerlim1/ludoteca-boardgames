@@ -170,6 +170,8 @@ void main() {
           onCreate: (db, v) async {
             await db.execute('CREATE TABLE marcador (x INTEGER)');
             await db.execute('CREATE TABLE plays (id INTEGER PRIMARY KEY)');
+            // Idem para o passo 12 → 13.
+            await db.execute('CREATE TABLE play_scores (id INTEGER PRIMARY KEY)');
           },
         ),
       );

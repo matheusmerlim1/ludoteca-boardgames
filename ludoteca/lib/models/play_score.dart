@@ -10,6 +10,7 @@ class PlayScore {
     required this.playerName,
     this.score,
     this.won = false,
+    this.detalhes,
   });
 
   final int? id;
@@ -25,12 +26,17 @@ class PlayScore {
 
   final bool won;
 
+  /// O preenchimento da tabela de pontuação que deu estes pontos, para poder
+  /// reabri-la (ver `DetalhesDaTabela`). Nulo = pontos digitados à mão.
+  final String? detalhes;
+
   PlayScore copyWith({
     int? id,
     int? playId,
     String? playerName,
     double? score,
     bool? won,
+    String? detalhes,
     bool clearScore = false,
   }) {
     return PlayScore(
@@ -39,6 +45,7 @@ class PlayScore {
       playerName: playerName ?? this.playerName,
       score: clearScore ? null : (score ?? this.score),
       won: won ?? this.won,
+      detalhes: detalhes ?? this.detalhes,
     );
   }
 
@@ -48,6 +55,7 @@ class PlayScore {
         'player_name': playerName,
         'score': score,
         'won': won ? 1 : 0,
+        'details': detalhes,
       };
 
   factory PlayScore.fromMap(Map<String, Object?> m) => PlayScore(
@@ -56,6 +64,7 @@ class PlayScore {
         playerName: (m['player_name'] as String?) ?? '',
         score: (m['score'] as num?)?.toDouble(),
         won: (m['won'] as int? ?? 0) == 1,
+        detalhes: m['details'] as String?,
       );
 
   Map<String, Object?> toJson() => toMap();

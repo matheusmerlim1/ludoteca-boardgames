@@ -498,6 +498,15 @@ void main() {
       await db.execute('ALTER TABLE games ADD COLUMN last_price_at TEXT');
       await db.execute('ALTER TABLE games ADD COLUMN disposal_kind TEXT');
       await db.execute('ALTER TABLE games ADD COLUMN traded_for_id INTEGER');
+      await db.execute('''
+        CREATE TABLE play_scores (
+          id          INTEGER PRIMARY KEY AUTOINCREMENT,
+          play_id     INTEGER NOT NULL REFERENCES plays(id) ON DELETE CASCADE,
+          player_name TEXT    NOT NULL,
+          score       REAL,
+          won         INTEGER NOT NULL DEFAULT 0
+        )
+      ''');
       await db.setVersion(8);
 
       // Scythe (400) saiu numa troca; Dune, que valia 100, ficou com os 500 —
@@ -567,6 +576,40 @@ void main() {
       expect((await repo.gameById(2))!.price, 100.0);
       expect((await repo.gameById(1))!.isGone, isFalse);
 
+      await app.close();
+    });
+  });
+
+  group('migração v12 → v13 (tabela de pontuação)', () {
+    test('placar antigo continua lá, e o novo guarda o preenchimento',
+        () async {
+      // Um banco v12 de verdade: o atual, sem a coluna que a v13 acrescenta.
+      final novo = AppDatabase.paraArquivo(caminho);
+      final antes = await novo.db;
+      await antes.insert('games', {'name': 'Ubongo', 'created_at': '2026-01-01'});
+      await antes.insert('plays', {'game_id': 1, 'played_at': '2026-12-01'});
+      await antes.insert('play_scores', {
+        'play_id': 1,
+        'player_name': 'Ana',
+        'score': 31.0,
+        'won': 1,
+      });
+      await antes.execute('ALTER TABLE play_scores DROP COLUMN details');
+      await antes.setVersion(12);
+      await novo.close();
+
+      final app = AppDatabase.paraArquivo(caminho);
+      final repo = GameRepository(database: app);
+      expect(await (await app.db).getVersion(), AppDatabase.versaoAtual);
+
+      final antigo = (await repo.scoresFor(1)).single;
+      expect(antigo.playerName, 'Ana');
+      expect(antigo.score, 31);
+      expect(antigo.won, isTrue);
+      expect(antigo.detalhes, isNull);
+
+      await repo.setScores(1, [antigo.copyWith(detalhes: '{"t":"ubongo"}')]);
+      expect((await repo.scoresFor(1)).single.detalhes, '{"t":"ubongo"}');
       await app.close();
     });
   });

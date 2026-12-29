@@ -7,13 +7,22 @@ import '../utils/format.dart';
 /// Uma linha em edição: os controladores vivem aqui para o texto não sumir a
 /// cada rebuild.
 class _Linha {
-  _Linha({String nome = '', String pontos = '', this.venceu = false})
-      : nome = TextEditingController(text: nome),
+  _Linha({
+    String nome = '',
+    String pontos = '',
+    this.venceu = false,
+    this.detalhes,
+  })  : _pontosDaTabela = parseMoeda(pontos),
+        nome = TextEditingController(text: nome),
         pontos = TextEditingController(text: pontos);
 
   final TextEditingController nome;
   final TextEditingController pontos;
   bool venceu;
+
+  /// A tabela que deu os pontos. Só vale enquanto eles não forem mudados aqui.
+  final String? detalhes;
+  final double? _pontosDaTabela;
 
   void dispose() {
     nome.dispose();
@@ -24,6 +33,7 @@ class _Linha {
         playerName: nome.text.trim(),
         score: parseMoeda(pontos.text),
         won: venceu,
+        detalhes: parseMoeda(pontos.text) == _pontosDaTabela ? detalhes : null,
       );
 }
 
@@ -60,8 +70,9 @@ class _ScoreEditorState extends State<ScoreEditor> {
     _linhas = widget.inicial
         .map((s) => _Linha(
               nome: s.playerName,
-              pontos: s.score == null ? '' : dinheiro(s.score!, simbolo: false),
+              pontos: _paraCampo(s.score),
               venceu: s.won,
+              detalhes: s.detalhes,
             ))
         .toList();
   }
@@ -73,6 +84,13 @@ class _ScoreEditorState extends State<ScoreEditor> {
     }
     super.dispose();
   }
+
+  /// "112", e não "112,00": ponto quase sempre é inteiro.
+  static String _paraCampo(double? v) => switch (v) {
+        null => '',
+        _ when v == v.roundToDouble() => pontos(v),
+        _ => dinheiro(v, simbolo: false),
+      };
 
   void _avisa() => widget.onChanged(
         _linhas
@@ -91,15 +109,19 @@ class _ScoreEditorState extends State<ScoreEditor> {
       children: [
         Row(
           children: [
-            Text('Placar (opcional)', style: text.labelSmall),
-            const Spacer(),
+            Expanded(
+              child: Text('Placar (opcional)', style: text.labelSmall),
+            ),
             if (_linhas.any((l) => l.pontos.text.trim().isNotEmpty))
-              TextButton(
-                onPressed: _marcarMaiorPontuacao,
-                style: TextButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
+              Flexible(
+                flex: 2,
+                child: TextButton(
+                  onPressed: _marcarMaiorPontuacao,
+                  style: TextButton.styleFrom(
+                    visualDensity: VisualDensity.compact,
+                  ),
+                  child: const Text('Quem fez mais pontos venceu'),
                 ),
-                child: const Text('Quem fez mais pontos venceu'),
               ),
           ],
         ),
@@ -185,8 +207,8 @@ class _ScoreEditorState extends State<ScoreEditor> {
             runSpacing: 6,
             children: [
               for (final nome in widget.sugestoes)
-                if (!_linhas.any((l) =>
-                    normalizaNome(l.nome.text) == normalizaNome(nome)))
+                if (!_linhas.any(
+                    (l) => normalizaNome(l.nome.text) == normalizaNome(nome)))
                   ActionChip(
                     label: Text(nome),
                     visualDensity: VisualDensity.compact,

@@ -48,7 +48,9 @@ class AppDatabase {
       play_id     INTEGER NOT NULL REFERENCES plays(id) ON DELETE CASCADE,
       player_name TEXT    NOT NULL,
       score       REAL,
-      won         INTEGER NOT NULL DEFAULT 0
+      won         INTEGER NOT NULL DEFAULT 0,
+      -- Tabela de pontuação preenchida, em JSON. Nulo = pontos digitados.
+      details     TEXT
     )
   ''';
 
@@ -238,7 +240,9 @@ class AppDatabase {
   /// v11 → v12: a 1.4.0 mandava duração zero quando a partida usava a média
   ///          do jogo. As que já foram assim voltam para a fila; o envio
   ///          seguinte apaga a cópia zerada lá e manda a certa.
-  static const _version = 12;
+  /// v12 → v13: `play_scores.details`, a tabela de pontuação preenchida que deu
+  ///          os pontos. Placar antigo fica com nulo: foi digitado à mão.
+  static const _version = 13;
 
   Database? _db;
 
@@ -328,6 +332,10 @@ class AppDatabase {
             'WHERE cj_play_id IS NOT NULL '
             'AND (duration_minutes IS NULL OR duration_minutes <= 0)',
           );
+        }
+        // Antes da v7 a tabela nem existia: nasce acima já com a coluna.
+        if (from < 13 && from >= 7) {
+          await db.execute('ALTER TABLE play_scores ADD COLUMN details TEXT');
         }
       },
     );

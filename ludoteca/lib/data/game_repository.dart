@@ -393,6 +393,7 @@ class GameRepository {
           'player_name': s.playerName.trim(),
           'score': s.score,
           'won': s.won ? 1 : 0,
+          'details': s.detalhes,
         });
       }
       await registrarJogadores(
