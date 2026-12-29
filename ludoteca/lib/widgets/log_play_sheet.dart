@@ -16,7 +16,8 @@ import 'score_table_icon.dart';
 
 /// Como a duração da partida foi informada.
 enum _ModoDuracao {
-  /// Não informou: vale a duração média do jogo. É o padrão, de propósito.
+  /// Vale a estimativa: a duração média do jogo. É o padrão, de propósito, e
+  /// só existe quando o jogo tem duração.
   media,
 
   /// Digitou os minutos direto.
@@ -31,7 +32,8 @@ enum _ModoDuracao {
 /// Feita para o caso real: você acabou de jogar e quer lançar em dois toques.
 /// A data já vem hoje, o número de jogadores já vem no valor mais provável e a
 /// duração já vem como "a média do jogo" — então "Salvar" direto costuma ser o
-/// suficiente. Cronometrar é opcional e fica atrás de uma escolha explícita.
+/// suficiente. Toda partida sai daqui com tempo ou com a estimativa: jogo sem
+/// duração cadastrada pede o tempo antes de salvar.
 class LogPlaySheet extends StatefulWidget {
   const LogPlaySheet({
     super.key,
@@ -106,6 +108,10 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
   late TextEditingController _minutos;
 
   late _ModoDuracao _modo;
+
+  /// Tentou salvar sem tempo nem estimativa.
+  bool _faltouTempo = false;
+  final _chaveDuracao = GlobalKey();
   TimeOfDay? _inicio;
   TimeOfDay? _fim;
 
@@ -161,7 +167,9 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
     _minutos = TextEditingController(
       text: minutos == null ? '' : duracaoDigitavel(minutos),
     );
-    _modo = minutos == null ? _ModoDuracao.media : _ModoDuracao.minutos;
+    _modo = minutos == null && widget.game.averagePlaytime != null
+        ? _ModoDuracao.media
+        : _ModoDuracao.minutos;
 
     _itemId = e?.itemGameId;
   }
@@ -178,7 +186,13 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
   int? get _duracaoFinal {
     switch (_modo) {
       case _ModoDuracao.media:
-        return null;
+        // Esta pode ser a partida que deu o padrão ao jogo: sem o número
+        // gravado nela, o padrão sumiria e ela ficaria sem tempo nenhum.
+        final medio = widget.game.averagePlaytime;
+        return widget.game.duracaoDaPartida &&
+                widget.existing?.durationMinutes == medio
+            ? medio
+            : null;
       case _ModoDuracao.minutos:
         final n = parseDuracao(_minutos.text);
         return (n == null || n <= 0) ? null : n;
@@ -186,6 +200,10 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
         return _duracaoDeInicioFim();
     }
   }
+
+  bool get _temTempo => _modo == _ModoDuracao.media
+      ? widget.game.averagePlaytime != null
+      : _duracaoFinal != null;
 
   Future<void> _iniciarCronometro() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -350,6 +368,8 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
             ],
 
             _SecaoDuracao(
+              key: _chaveDuracao,
+              faltou: _faltouTempo && !_temTempo,
               game: game,
               modo: _modo,
               minutosController: _minutos,
@@ -449,6 +469,17 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
   }
 
   void _salvar() {
+    if (!_temTempo) {
+      setState(() => _faltouTempo = true);
+      // O botão fica no fim da folha; o campo que falta, lá em cima.
+      Scrollable.ensureVisible(
+        _chaveDuracao.currentContext!,
+        duration: const Duration(milliseconds: 250),
+        alignment: 0.2,
+      );
+      return;
+    }
+
     final winner = _winner.text.trim();
     final notes = _notes.text.trim();
 
@@ -523,6 +554,8 @@ class _BotaoPontuacao extends StatelessWidget {
 /// bom o suficiente para custo por hora.
 class _SecaoDuracao extends StatelessWidget {
   const _SecaoDuracao({
+    super.key,
+    required this.faltou,
     required this.game,
     required this.modo,
     required this.minutosController,
@@ -535,6 +568,8 @@ class _SecaoDuracao extends StatelessWidget {
     required this.onFim,
   });
 
+  /// Mostra o aviso de que falta o tempo para salvar.
+  final bool faltou;
   final Game game;
   final _ModoDuracao modo;
   final TextEditingController minutosController;
@@ -555,22 +590,14 @@ class _SecaoDuracao extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            Text('Duração', style: text.labelSmall),
-            const SizedBox(width: 6),
-            Text(
-              '(opcional)',
-              style: text.labelSmall?.copyWith(color: viz.inkMuted),
-            ),
-          ],
-        ),
+        Text('Duração', style: text.labelSmall),
         const SizedBox(height: 8),
         SegmentedButton<_ModoDuracao>(
           showSelectedIcon: false,
           segments: [
             ButtonSegment(
               value: _ModoDuracao.media,
+              enabled: medio != null,
               label:
                   Text(medio == null ? 'Média' : 'Média (${duracao(medio)})'),
             ),
@@ -589,7 +616,7 @@ class _SecaoDuracao extends StatelessWidget {
         const SizedBox(height: 10),
         switch (modo) {
           _ModoDuracao.media => _AvisoMedia(
-              medio: medio,
+              medio: medio ?? 0,
               daPartida: game.duracaoDaPartida,
             ),
           _ModoDuracao.minutos => _CampoMinutos(
@@ -605,11 +632,28 @@ class _SecaoDuracao extends StatelessWidget {
               onFim: onFim,
             ),
         },
-        if (medio == null && duracaoCalculada != null) ...[
+        if (faltou) ...[
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              medio == null
+                  ? 'Falta o tempo da partida. Se não mediu, ponha um valor '
+                      'aproximado.'
+                  : 'Falta o tempo da partida. Se não mediu, escolha Média.',
+              style: text.bodySmall
+                  ?.copyWith(color: Theme.of(context).colorScheme.error),
+            ),
+          ),
+        ],
+        if (medio == null) ...[
           const SizedBox(height: 8),
           Text(
-            'Este jogo não tem duração cadastrada: '
-            '${duracao(duracaoCalculada!)} vira o padrão dele.',
+            duracaoCalculada == null
+                ? 'Este jogo não tem duração cadastrada: o tempo que você '
+                    'marcar vira o padrão dele.'
+                : 'Este jogo não tem duração cadastrada: '
+                    '${duracao(duracaoCalculada!)} vira o padrão dele.',
             style: text.labelSmall?.copyWith(color: viz.inkMuted),
           ),
         ],
@@ -621,7 +665,7 @@ class _SecaoDuracao extends StatelessWidget {
 class _AvisoMedia extends StatelessWidget {
   const _AvisoMedia({required this.medio, required this.daPartida});
 
-  final int? medio;
+  final int medio;
 
   /// [medio] veio de uma partida, não do cadastro do jogo.
   final bool daPartida;
@@ -637,15 +681,11 @@ class _AvisoMedia extends StatelessWidget {
         const SizedBox(width: 7),
         Expanded(
           child: Text(
-            medio == null
-                ? 'Este jogo não tem duração cadastrada, então esta partida '
-                    'não vai contar horas. Marque o tempo aqui uma vez e ele '
-                    'vira o padrão do jogo.'
-                : daPartida
-                    ? 'Vai contar como ${duracao(medio!)}, o tempo da primeira '
-                        'partida que você marcou neste jogo.'
-                    : 'Vai contar como ${duracao(medio!)}, a média deste jogo. '
-                        'Não precisa cronometrar nada.',
+            daPartida
+                ? 'Vai contar como ${duracao(medio)}, o tempo da primeira '
+                    'partida que você marcou neste jogo.'
+                : 'Vai contar como ${duracao(medio)}, a média deste jogo. '
+                    'Não precisa cronometrar nada.',
             style: text.labelSmall?.copyWith(color: viz.inkMuted),
           ),
         ),

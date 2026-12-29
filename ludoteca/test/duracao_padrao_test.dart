@@ -123,4 +123,81 @@ void main() {
         duracaoDaPartida: true));
     expect(find.textContaining('primeira partida'), findsOneWidget);
   });
+
+  testWidgets('só salva com o tempo ou com a estimativa do jogo',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    Play? salva;
+    Future<void> abre(Game g, {Play? existente}) async {
+      salva = null;
+      await tester.pumpWidget(MaterialApp(
+        key: UniqueKey(),
+        theme: buildTheme(Brightness.light),
+        home: Scaffold(
+          body: Builder(
+            builder: (c) => TextButton(
+              onPressed: () async => salva =
+                  (await LogPlaySheet.show(c, game: g, existing: existente))
+                      ?.play,
+              child: const Text('abrir'),
+            ),
+          ),
+        ),
+      ));
+      await tester.tap(find.text('abrir'));
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> toca(String t) async {
+      await tester.ensureVisible(find.text(t));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(t));
+      await tester.pumpAndSettle();
+    }
+
+    final falta = find.textContaining('Falta o tempo');
+    final campo = find.widgetWithText(TextField, 'Quanto durou');
+
+    // Sem duração: a média não pode ser escolhida e o tempo é exigido.
+    await abre(const Game(id: 1, name: 'Feirinha'));
+    await toca('Média');
+    expect(campo, findsOneWidget);
+    await toca('Salvar partida');
+    expect(salva, isNull);
+    expect(falta.hitTestable(), findsOneWidget);
+    await tester.enterText(campo, '45');
+    await tester.pumpAndSettle();
+    expect(falta, findsNothing);
+    await toca('Salvar partida');
+    expect(salva!.durationMinutes, 45);
+
+    // Com duração: salvar direto usa a média; abrir "Minutos" e deixar vazio
+    // não passa.
+    const azul = Game(id: 1, name: 'Azul', minPlaytime: 30, maxPlaytime: 60);
+    await abre(azul);
+    await toca('Salvar partida');
+    expect(salva, isNotNull);
+    expect(salva!.durationMinutes, isNull);
+    await abre(azul);
+    await toca('Minutos');
+    await toca('Salvar partida');
+    expect(salva, isNull);
+    expect(falta, findsOneWidget);
+    await toca('Início e fim');
+    await toca('Salvar partida');
+    expect(salva, isNull);
+
+    // A partida que deu o padrão continua com o número ao voltar para a média.
+    await abre(
+      const Game(
+          id: 1, name: 'F', minPlaytime: 45, maxPlaytime: 45,
+          duracaoDaPartida: true),
+      existente: Play(id: 9, gameId: 1, playedAt: dia, durationMinutes: 45),
+    );
+    await toca('Média (45min)');
+    await toca('Salvar');
+    expect(salva!.durationMinutes, 45);
+  });
 }

@@ -166,15 +166,15 @@ Cada cartão declara a sua base no subtítulo.
 
 ### Horas de mesa sem cronômetro
 
-Você **não precisa cronometrar nada**. Cada partida guarda uma duração opcional;
-quando ela é nula — o caso normal — o cálculo usa a **duração média do jogo**, o
+Você **não precisa cronometrar nada**, mas toda partida é registrada com o tempo ou
+com a estimativa dele. Quando a duração da partida é nula — o caso normal — o cálculo usa a **duração média do jogo**, o
 meio da faixa que o catálogo informa (um jogo de 60–120 min conta 90 min).
 
 Ao registrar há três caminhos, e o primeiro já vem selecionado:
 
 | Modo | O que faz |
 |---|---|
-| **Média** | não pergunta nada; a partida conta pela média do jogo |
+| **Média** | não pergunta nada; a partida conta pela média do jogo (desligado se o jogo não tem duração: aí o tempo é pedido antes de salvar) |
 | **Minutos** | você digita quanto durou, com atalhos na faixa do próprio jogo |
 | **Início e fim** | você marca as duas horas e o app calcula (inclusive se virou a meia-noite) |
 

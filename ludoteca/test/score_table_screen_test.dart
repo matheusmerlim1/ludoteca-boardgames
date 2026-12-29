@@ -265,6 +265,8 @@ void main() {
 
     // De volta à folha, o placar já vem preenchido.
     expect(find.widgetWithText(TextField, '12'), findsOneWidget);
+    await tester.enterText(
+        find.widgetWithText(TextField, 'Quanto durou'), '30');
     await tester.tap(find.text('Salvar partida'));
     await tester.pumpAndSettle();
     expect(r!.play.winner, 'Ana');
