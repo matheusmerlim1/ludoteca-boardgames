@@ -174,18 +174,25 @@ class GameRepository {
   Future<int> insertPlay(Play play) async {
     final db = await _db;
     final map = play.toMap()..remove('id');
-    return db.insert('plays', map);
+    return db.transaction((txn) async {
+      final id = await txn.insert('plays', map);
+      await AppDatabase.ajustarDuracaoPadrao(txn, gameId: play.gameId);
+      return id;
+    });
   }
 
   Future<void> updatePlay(Play play) async {
     assert(play.id != null, 'updatePlay precisa de uma partida já salva');
     final db = await _db;
-    await db.update(
-      'plays',
-      play.toMap()..remove('id'),
-      where: 'id = ?',
-      whereArgs: [play.id],
-    );
+    await db.transaction((txn) async {
+      await txn.update(
+        'plays',
+        play.toMap()..remove('id'),
+        where: 'id = ?',
+        whereArgs: [play.id],
+      );
+      await AppDatabase.ajustarDuracaoPadrao(txn, gameId: play.gameId);
+    });
   }
 
   /// Apaga a partida. Se ela já tinha ido para o Comparajogos, o id de lá
@@ -194,13 +201,17 @@ class GameRepository {
     final db = await _db;
     await db.transaction((txn) async {
       final r = await txn.query('plays',
-          columns: ['cj_play_id'], where: 'id = ?', whereArgs: [id]);
+          columns: ['cj_play_id', 'game_id'], where: 'id = ?', whereArgs: [id]);
       final cj = r.isEmpty ? null : r.first['cj_play_id'] as int?;
       if (cj != null) {
         await txn.insert('cj_apagar', {'cj_play_id': cj},
             conflictAlgorithm: ConflictAlgorithm.ignore);
       }
       await txn.delete('plays', where: 'id = ?', whereArgs: [id]);
+      if (r.isNotEmpty) {
+        await AppDatabase.ajustarDuracaoPadrao(txn,
+            gameId: r.first['game_id'] as int);
+      }
     });
   }
 
@@ -1175,6 +1186,9 @@ class GameRepository {
           [m['game_id'], m['name'], m['kind']],
         );
       }
+
+      // Backup de antes desta regra: os jogos sem duração ganham a deles.
+      await AppDatabase.ajustarDuracaoPadrao(txn);
     });
 
     return (jogos: nJogos, partidas: nPartidas);

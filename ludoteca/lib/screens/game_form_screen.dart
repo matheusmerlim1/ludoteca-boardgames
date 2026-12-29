@@ -585,6 +585,10 @@ class _GameFormScreenState extends State<GameFormScreen> {
       bestPlayers: parseInteiro(_bestPlayers.text),
       minPlaytime: parseInteiro(_minTime.text),
       maxPlaytime: parseInteiro(_maxTime.text),
+      // Mexeu na duração aqui: passa a ser a do cadastro.
+      duracaoDaPartida: (anterior?.duracaoDaPartida ?? false) &&
+          parseInteiro(_minTime.text) == anterior?.minPlaytime &&
+          parseInteiro(_maxTime.text) == anterior?.maxPlaytime,
       weight: parseMoeda(_weight.text),
       imageUrl: _imageUrl,
       thumbUrl: _thumbUrl,

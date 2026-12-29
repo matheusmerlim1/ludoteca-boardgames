@@ -173,9 +173,11 @@ void main() {
           version: 9,
           onCreate: (db, v) async {
             await db.execute('CREATE TABLE marcador (x INTEGER)');
-            await db.execute('CREATE TABLE plays (id INTEGER PRIMARY KEY)');
+            await db.execute('CREATE TABLE plays (id INTEGER PRIMARY KEY, game_id INTEGER, duration_minutes INTEGER)');
             // Idem para o passo 12 → 13.
             await db.execute('CREATE TABLE play_scores (id INTEGER PRIMARY KEY)');
+            // E o 14 → 15.
+            await db.execute('CREATE TABLE games (id INTEGER PRIMARY KEY, min_playtime INTEGER, max_playtime INTEGER)');
           },
         ),
       );

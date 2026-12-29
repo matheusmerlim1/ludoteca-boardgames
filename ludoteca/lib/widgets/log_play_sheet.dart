@@ -588,7 +588,10 @@ class _SecaoDuracao extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         switch (modo) {
-          _ModoDuracao.media => _AvisoMedia(medio: medio),
+          _ModoDuracao.media => _AvisoMedia(
+              medio: medio,
+              daPartida: game.duracaoDaPartida,
+            ),
           _ModoDuracao.minutos => _CampoMinutos(
               controller: minutosController,
               game: game,
@@ -602,15 +605,26 @@ class _SecaoDuracao extends StatelessWidget {
               onFim: onFim,
             ),
         },
+        if (medio == null && duracaoCalculada != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Este jogo não tem duração cadastrada: '
+            '${duracao(duracaoCalculada!)} vira o padrão dele.',
+            style: text.labelSmall?.copyWith(color: viz.inkMuted),
+          ),
+        ],
       ],
     );
   }
 }
 
 class _AvisoMedia extends StatelessWidget {
-  const _AvisoMedia({required this.medio});
+  const _AvisoMedia({required this.medio, required this.daPartida});
 
   final int? medio;
+
+  /// [medio] veio de uma partida, não do cadastro do jogo.
+  final bool daPartida;
 
   @override
   Widget build(BuildContext context) {
@@ -625,10 +639,13 @@ class _AvisoMedia extends StatelessWidget {
           child: Text(
             medio == null
                 ? 'Este jogo não tem duração cadastrada, então esta partida '
-                    'não vai contar horas. Preencha a duração no cadastro do '
-                    'jogo, ou informe os minutos aqui.'
-                : 'Vai contar como ${duracao(medio!)}, a média deste jogo. '
-                    'Não precisa cronometrar nada.',
+                    'não vai contar horas. Marque o tempo aqui uma vez e ele '
+                    'vira o padrão do jogo.'
+                : daPartida
+                    ? 'Vai contar como ${duracao(medio!)}, o tempo da primeira '
+                        'partida que você marcou neste jogo.'
+                    : 'Vai contar como ${duracao(medio!)}, a média deste jogo. '
+                        'Não precisa cronometrar nada.',
             style: text.labelSmall?.copyWith(color: viz.inkMuted),
           ),
         ),

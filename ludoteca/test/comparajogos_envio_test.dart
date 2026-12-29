@@ -477,9 +477,11 @@ void main() {
         onCreate: (db, v) async {
           // O passo 12 → 13 acrescenta uma coluna aqui.
           await db.execute('CREATE TABLE play_scores (id INTEGER PRIMARY KEY)');
+          // E o 14 → 15, aqui.
+          await db.execute('CREATE TABLE games (id INTEGER PRIMARY KEY, min_playtime INTEGER, max_playtime INTEGER)');
           await db.execute('''
           CREATE TABLE plays (
-            id INTEGER PRIMARY KEY, duration_minutes INTEGER,
+            id INTEGER PRIMARY KEY, game_id INTEGER, duration_minutes INTEGER,
             cj_play_id INTEGER, cj_pendente INTEGER NOT NULL DEFAULT 0,
             cj_erro TEXT)
           ''');

@@ -110,6 +110,7 @@ class Game {
     this.bestPlayers,
     this.minPlaytime,
     this.maxPlaytime,
+    this.duracaoDaPartida = false,
     this.weight,
     this.imageUrl,
     this.thumbUrl,
@@ -154,6 +155,9 @@ class Game {
 
   final int? minPlaytime;
   final int? maxPlaytime;
+
+  /// A duração não veio do cadastro: é o tempo da primeira partida marcada.
+  final bool duracaoDaPartida;
 
   /// Peso/complexidade do BGG, de 1 a 5.
   final double? weight;
@@ -257,8 +261,9 @@ class Game {
   /// ficam indisponíveis em vez de virarem zero, porque "não sei" e "não
   /// jogou" são coisas diferentes.
   int? get averagePlaytime {
-    final a = minPlaytime;
-    final b = maxPlaytime;
+    // O catálogo às vezes manda zero no lugar de "não sei".
+    final a = (minPlaytime ?? 0) > 0 ? minPlaytime : null;
+    final b = (maxPlaytime ?? 0) > 0 ? maxPlaytime : null;
     if (a == null && b == null) return null;
     if (a == null) return b;
     if (b == null) return a;
@@ -328,6 +333,9 @@ class Game {
       bestPlayers: bestPlayers ?? this.bestPlayers,
       minPlaytime: minPlaytime ?? this.minPlaytime,
       maxPlaytime: maxPlaytime ?? this.maxPlaytime,
+      duracaoDaPartida: minPlaytime == null && maxPlaytime == null
+          ? duracaoDaPartida
+          : false,
       weight: weight ?? this.weight,
       imageUrl: imageUrl ?? this.imageUrl,
       thumbUrl: thumbUrl ?? this.thumbUrl,
@@ -366,6 +374,7 @@ class Game {
         'best_players': bestPlayers,
         'min_playtime': minPlaytime,
         'max_playtime': maxPlaytime,
+        'playtime_auto': duracaoDaPartida ? 1 : 0,
         'weight': weight,
         'image_url': imageUrl,
         'thumb_url': thumbUrl,
@@ -408,6 +417,7 @@ class Game {
         bestPlayers: m['best_players'] as int?,
         minPlaytime: m['min_playtime'] as int?,
         maxPlaytime: m['max_playtime'] as int?,
+        duracaoDaPartida: m['playtime_auto'] == 1,
         weight: (m['weight'] as num?)?.toDouble(),
         imageUrl: m['image_url'] as String?,
         thumbUrl: m['thumb_url'] as String?,

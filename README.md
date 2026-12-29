@@ -178,6 +178,11 @@ Ao registrar há três caminhos, e o primeiro já vem selecionado:
 | **Minutos** | você digita quanto durou, com atalhos na faixa do próprio jogo |
 | **Início e fim** | você marca as duas horas e o app calcula (inclusive se virou a meia-noite) |
 
+**Jogo sem duração cadastrada:** o tempo da primeira partida em que você marcar um
+vira o padrão do jogo e vale também para as partidas dele que ficaram sem tempo.
+Corrigir ou apagar essa partida corrige ou tira o padrão. Duração do catálogo ou
+digitada no cadastro nunca é trocada.
+
 Só a duração final é gravada, não o par início/fim — aquele é um jeito de chegar
 no número, então editar a partida depois mostra os minutos.
 

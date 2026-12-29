@@ -1108,7 +1108,7 @@ String? _notaHoras(GameEntry entry) {
 
   // Só acontece quando não há média nem partida cronometrada.
   if (entry.totalMinutes == null) {
-    return 'cadastre a duração do jogo para contar horas';
+    return 'marque o tempo de uma partida para contar horas';
   }
 
   if (entry.playCount == 0) return 'nenhuma partida ainda';

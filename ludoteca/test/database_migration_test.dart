@@ -596,6 +596,7 @@ void main() {
       });
       await antes.execute('ALTER TABLE play_scores DROP COLUMN details');
       await antes.execute('DROP TABLE score_icons');
+      await antes.execute('ALTER TABLE games DROP COLUMN playtime_auto');
       await antes.setVersion(12);
       await novo.close();
 

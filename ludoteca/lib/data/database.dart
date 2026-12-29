@@ -253,7 +253,10 @@ class AppDatabase {
   /// v12 → v13: `play_scores.details`, a tabela de pontuação preenchida que deu
   ///          os pontos. Placar antigo fica com nulo: foi digitado à mão.
   /// v13 → v14: `score_icons`, as fotos das peças nas tabelas de pontuação.
-  static const _version = 14;
+  /// v14 → v15: `games.playtime_auto`. Jogo sem duração cadastrada passa a usar
+  ///          como padrão o tempo da primeira partida em que você marcou um;
+  ///          1 = a duração veio de lá, e acompanha a partida se ela mudar.
+  static const _version = 15;
 
   Database? _db;
 
@@ -349,7 +352,34 @@ class AppDatabase {
           await db.execute('ALTER TABLE play_scores ADD COLUMN details TEXT');
         }
         if (from < 14) await db.execute(_iconesDdl);
+        if (from < 15) {
+          await db.execute(
+            'ALTER TABLE games ADD COLUMN playtime_auto INTEGER NOT NULL DEFAULT 0',
+          );
+          await ajustarDuracaoPadrao(db);
+        }
       },
+    );
+  }
+
+  /// Dá uma duração padrão ao jogo que não tem: o tempo da primeira partida
+  /// registrada com um. Duração do catálogo ou digitada no cadastro não muda.
+  ///
+  /// Recalcula em vez de só preencher: corrigir ou apagar aquela partida
+  /// corrige ou tira o padrão junto. Sem [gameId], vale para todos os jogos.
+  static Future<void> ajustarDuracaoPadrao(
+    DatabaseExecutor db, {
+    int? gameId,
+  }) async {
+    const primeira = '(SELECT p.duration_minutes FROM plays p '
+        'WHERE p.game_id = games.id AND p.duration_minutes > 0 '
+        'ORDER BY p.id LIMIT 1)';
+    await db.execute(
+      'UPDATE games SET min_playtime = $primeira, max_playtime = $primeira, '
+      'playtime_auto = ($primeira IS NOT NULL) '
+      'WHERE (playtime_auto = 1 OR (COALESCE(min_playtime, 0) <= 0 '
+      'AND COALESCE(max_playtime, 0) <= 0 AND $primeira IS NOT NULL))'
+      '${gameId == null ? '' : ' AND id = $gameId'}',
     );
   }
 
@@ -366,6 +396,8 @@ class AppDatabase {
         best_players       INTEGER,
         min_playtime       INTEGER,
         max_playtime       INTEGER,
+        -- 1 = a duração veio da primeira partida com tempo, não do cadastro.
+        playtime_auto      INTEGER NOT NULL DEFAULT 0,
         weight             REAL,
         image_url          TEXT,
         thumb_url          TEXT,

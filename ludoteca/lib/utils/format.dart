@@ -153,6 +153,9 @@ String faixaJogadores(int? min, int? max) {
 
 /// "30–60 min", "45 min", "—".
 String faixaDuracao(int? min, int? max) {
+  // Zero no catálogo é "não sei".
+  if ((min ?? 0) <= 0) min = null;
+  if ((max ?? 0) <= 0) max = null;
   if (min == null && max == null) return '—';
   final a = min ?? max!;
   final b = max ?? min!;

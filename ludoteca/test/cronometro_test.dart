@@ -107,7 +107,7 @@ void main() {
     await tester.pump();
     await tester.runAsync(() async {
       await tester.tap(iniciar);
-      await Future<void>.delayed(const Duration(milliseconds: 200));
+      await Future<void>.delayed(const Duration(milliseconds: 800));
     });
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
@@ -263,7 +263,7 @@ void main() {
       await tester.pump();
       await tester.runAsync(() async {
         await tester.tap(finalizar);
-        await Future<void>.delayed(const Duration(milliseconds: 200));
+        await Future<void>.delayed(const Duration(milliseconds: 800));
       });
       for (var i = 0; i < 10; i++) {
         await tester.pump(const Duration(milliseconds: 100));
