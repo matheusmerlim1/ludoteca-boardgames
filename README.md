@@ -226,6 +226,22 @@ testes repetem os exemplos numéricos deles. Tabela que não pôde ser conferida
 `aviso`, que aparece na tela. Para acrescentar um jogo, basta uma `TabelaPontos`
 ali e um caso no teste.
 
+### Versão online
+
+- https://matheusmerlim1.github.io/ludoteca-boardgames/ — apresentação, download do
+  APK e o que mudou em cada versão (lido da página de releases);
+- https://matheusmerlim1.github.io/ludoteca-boardgames/app/ — o mesmo app no
+  navegador, gerado por `ferramentas/gerar-web.ps1` em `docs/app`.
+
+O banco é o mesmo SQLite, em WebAssembly, guardado no navegador
+(`data/banco_do_navegador.dart`). Os dados não se sincronizam: a coleção vai de um
+lado para o outro pelo backup, que leva também placar e temas. O catálogo e o
+envio ao Comparajogos ficam de fora, porque a API deles não responde a outras
+páginas (CORS).
+
+Publicar uma versão: subir `version:` no pubspec, rodar `gerar-web.ps1`, commit e
+push, e `publicar-versao.ps1` para o APK.
+
 ### O mês em círculos
 
 O raio cresce com a **raiz** da contagem de partidas, porque o que o olho compara
@@ -586,7 +602,7 @@ ludoteca/test/
   widgets_smoke_test.dart        gráficos renderizam nos dois temas
 ```
 
-438 testes, todos passando. Os de gráfico não checam aparência — checam que
+439 testes, todos passando. Os de gráfico não checam aparência — checam que
 renderizam sem exceção de painter, sem overflow de layout e com a extensão de tema
 presente, nos dois temas. Os de rede usam `MockClient`. Os de banco usam
 `sqflite_common_ffi`, que roda SQLite de verdade no desktop.

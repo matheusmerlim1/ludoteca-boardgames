@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' show ImageByteFormat;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
 import 'package:path_provider/path_provider.dart';
@@ -128,13 +129,20 @@ class ShareService {
     String? texto,
     String? assunto,
   }) async {
-    final dir = await getTemporaryDirectory();
-    final arquivo = File('${dir.path}/$nomeDoArquivo');
-    await arquivo.writeAsBytes(png, flush: true);
+    final XFile imagem;
+    if (kIsWeb) {
+      imagem = XFile.fromData(png, mimeType: 'image/png', name: nomeDoArquivo);
+    } else {
+      final dir = await getTemporaryDirectory();
+      final arquivo = File('${dir.path}/$nomeDoArquivo');
+      await arquivo.writeAsBytes(png, flush: true);
+      imagem = XFile(arquivo.path, mimeType: 'image/png');
+    }
 
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(arquivo.path, mimeType: 'image/png')],
+        files: [imagem],
+        fileNameOverrides: kIsWeb ? [nomeDoArquivo] : null,
         text: texto,
         subject: assunto,
       ),

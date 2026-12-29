@@ -1,4 +1,5 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/suggestion.dart';
@@ -36,8 +37,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
     final jogos = store.allEntries.where((e) => !e.game.isGrouped).length;
     final expansoes = store.allEntries.where((e) => e.game.isGrouped).length;
-    final partidas =
-        store.allEntries.fold<int>(0, (s, e) => s + e.loggedPlays);
+    final partidas = store.allEntries.fold<int>(0, (s, e) => s + e.loggedPlays);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
@@ -46,12 +46,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         children: [
           _CartaoSugestoes(store: store),
           const SizedBox(height: 16),
-          _CartaoTemas(store: store),
-          const SizedBox(height: 16),
-          ComparajogosEnvioCard(store: store),
-          const SizedBox(height: 16),
-          _CartaoToken(store: store),
-          const SizedBox(height: 16),
+          // Catálogo e conta do Comparajogos só respondem ao app: o navegador
+          // barra o pedido de uma página para outra.
+          if (!kIsWeb) ...[
+            _CartaoTemas(store: store),
+            const SizedBox(height: 16),
+            ComparajogosEnvioCard(store: store),
+            const SizedBox(height: 16),
+            _CartaoToken(store: store),
+            const SizedBox(height: 16),
+          ],
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -61,10 +65,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Text('Backup', style: text.titleMedium),
                   const SizedBox(height: 6),
                   Text(
-                    'Seus dados ficam só neste celular — não existe conta nem '
-                    'servidor. Isso também significa que trocar de aparelho '
-                    'ou perder o telefone leva a coleção junto. Exporte de vez '
-                    'em quando e guarde o arquivo no Drive ou no seu e-mail.',
+                    kIsWeb
+                        ? 'Para trazer a sua coleção: no app do celular, Ajustes '
+                            '› Exportar backup; aqui, Restaurar de um arquivo. '
+                            'Os dados ficam só neste navegador, não vão para '
+                            'servidor nenhum, e não se misturam sozinhos com os '
+                            'do celular: o que você mudar aqui volta para lá '
+                            'pelo mesmo caminho.'
+                        : 'Seus dados ficam só neste celular — não existe conta nem '
+                            'servidor. Isso também significa que trocar de aparelho '
+                            'ou perder o telefone leva a coleção junto. Exporte de vez '
+                            'em quando e guarde o arquivo no Drive ou no seu e-mail.',
                     style: text.bodySmall,
                   ),
                   const SizedBox(height: 16),
@@ -121,7 +132,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   Text('Sobre', style: text.titleMedium),
                   const SizedBox(height: 8),
-                  _Versao(estilo: text.bodySmall?.copyWith(color: viz.inkPrimary)),
+                  _Versao(
+                      estilo: text.bodySmall?.copyWith(color: viz.inkPrimary)),
                   const SizedBox(height: 10),
                   Text(
                     'Nomes, capas, número de jogadores, duração e peso vêm da '
@@ -448,9 +460,8 @@ class _CartaoTemasState extends State<_CartaoTemas> {
     final text = Theme.of(context).textTheme;
     final store = widget.store;
 
-    final comTema = store.allEntries
-        .where((e) => store.tagsOf(e.id).isNotEmpty)
-        .length;
+    final comTema =
+        store.allEntries.where((e) => store.tagsOf(e.id).isNotEmpty).length;
     final total = store.allEntries.length;
     final semCapa = store.allEntries
         .where((e) =>
@@ -648,7 +659,8 @@ class _Resultado extends StatelessWidget {
   }
 
   String _motivo(BackfillOutcome o) => switch (o) {
-        BackfillOutcome.naoEncontrado => 'não achei no catálogo — sem capa e sem tema',
+        BackfillOutcome.naoEncontrado =>
+          'não achei no catálogo — sem capa e sem tema',
         BackfillOutcome.semTags => 'o catálogo não tem tema nem capa para ele',
         BackfillOutcome.falhou => 'falhou na busca',
         BackfillOutcome.preenchido => '',
@@ -891,17 +903,23 @@ class _VersaoState extends State<_Versao> {
       children: [
         Text('Ludoteca ${_versao ?? ''}'.trim(), style: widget.estilo),
         const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _procurando ? null : _procurar,
-          icon: _procurando
-              ? const SizedBox(
-                  width: 16,
-                  height: 16,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.system_update_outlined),
-          label: const Text('Procurar atualização'),
-        ),
+        if (kIsWeb)
+          Text(
+            'Versão online, sempre a mais nova.',
+            style: text.bodySmall,
+          )
+        else
+          OutlinedButton.icon(
+            onPressed: _procurando ? null : _procurar,
+            icon: _procurando
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.system_update_outlined),
+            label: const Text('Procurar atualização'),
+          ),
         if (_resultado != null) ...[
           const SizedBox(height: 6),
           Text(_resultado!, style: text.bodySmall),

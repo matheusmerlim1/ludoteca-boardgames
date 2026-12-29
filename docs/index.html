@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludoteca — sua coleção de jogos de tabuleiro</title>
+<meta name="description" content="Aplicativo gratuito para a coleção de jogos de tabuleiro: partidas, custos e marcação de pontos com a tabela de cada jogo. No navegador ou no Android.">
+<link rel="icon" type="image/png" href="app/favicon.png">
+<style>
+:root {
+  --bg: #f9f9f7; --surface: #fcfcfb; --text: #0b0b0b; --muted: #52514e;
+  --line: #dcdbd3; --accent: #1f66bd; --accent-ink: #ffffff; --chip: #e8eef7;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0d0d0d; --surface: #1a1a19; --text: #ffffff; --muted: #c3c2b7;
+    --line: #383835; --accent: #6fabf5; --accent-ink: #0b1220; --chip: #1d2a3c;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 16px; }
+a { color: var(--accent); }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.pular { position: absolute; left: 16px; top: -60px; padding: .5rem .9rem; border-radius: 8px;
+  background: var(--accent); color: var(--accent-ink); font-weight: 600; z-index: 10; }
+.pular:focus { top: 12px; }
+.topo { display: grid; grid-template-columns: 1fr minmax(0, 300px); gap: 48px; align-items: center;
+  padding-top: 72px; padding-bottom: 48px; }
+.marca { display: flex; align-items: center; gap: 12px; margin: 0 0 20px; font-weight: 600; font-size: 1.1rem; }
+h1 { font-size: clamp(1.9rem, 5vw, 2.7rem); line-height: 1.15; margin: 0 0 16px; text-wrap: balance; }
+.lead { font-size: 1.12rem; color: var(--muted); max-width: 52ch; margin: 0 0 28px; }
+.acoes { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-block; padding: .75rem 1.25rem; border-radius: 12px; font-weight: 600;
+  text-decoration: none; border: 1px solid var(--line); color: var(--text); background: var(--surface); }
+.btn.primario { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn:hover { border-color: var(--accent); }
+.nota { color: var(--muted); font-size: .92rem; margin: 12px 0 0; }
+.tela { display: block; width: 100%; height: auto; border-radius: 24px; border: 1px solid var(--line); }
+section { padding: 32px 0; border-top: 1px solid var(--line); }
+h2 { font-size: 1.45rem; margin: 0 0 16px; }
+h3 { font-size: 1.05rem; margin: 0 0 6px; }
+.versao { margin: 0 0 24px; }
+.versao ul { margin: 0; padding-left: 1.2rem; }
+.versao li { margin-bottom: 4px; }
+.versao time { color: var(--muted); font-weight: 400; font-size: .92rem; margin-left: 8px; }
+.tipo { font-size: .8rem; font-weight: 600; background: var(--chip); border-radius: 6px; padding: 2px 7px; margin-right: 6px; }
+ol.passos { padding-left: 1.3rem; margin: 0; max-width: 68ch; }
+ol.passos li { margin-bottom: 8px; }
+.par { max-width: 68ch; margin: 0 0 12px; }
+footer { border-top: 1px solid var(--line); padding: 24px 0 40px; color: var(--muted); font-size: .92rem; }
+@media (max-width: 720px) {
+  .topo { grid-template-columns: 1fr; gap: 32px; }
+  .topo figure { max-width: 300px; }
+}
+figure { margin: 0; }
+</style>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
+<header class="wrap topo">
+  <div>
+    <p class="marca"><img src="app/icons/Icon-192.png" width="44" height="44" alt=""> Ludoteca</p>
+    <h1>Diga quantas cartas tem. A Ludoteca soma os pontos.</h1>
+    <p class="lead">Sua coleção de jogos de tabuleiro, as partidas, quanto cada jogo já custou por
+      hora de mesa, e mais de 80 tabelas de pontuação prontas.</p>
+    <div class="acoes">
+      <a class="btn primario" href="app/">Abrir a versão online</a>
+      <a class="btn" id="baixar" href="https://github.com/matheusmerlim1/ludoteca-boardgames/releases/latest">Baixar para Android</a>
+    </div>
+    <p class="nota">Gratuita, sem conta e sem anúncio. O aplicativo se atualiza sozinho.</p>
+  </div>
+  <figure><img class="tela" src="pontuacao.png" width="390" height="844"
+    alt="Tela Marcar pontuação com a tabela do Sushi Go!: Ana e Bruno em colunas, a quantidade de cada carta digitada e os pontos calculados embaixo"></figure>
+</header>
+<main id="conteudo" class="wrap">
+  <section aria-labelledby="t-novo">
+    <h2 id="t-novo">O que mudou</h2>
+    <div id="versoes"><p class="par">Veja a <a href="https://github.com/matheusmerlim1/ludoteca-boardgames/releases">lista de versões no GitHub</a>.</p></div>
+  </section>
+  <section aria-labelledby="t-levar">
+    <h2 id="t-levar">Levar a coleção do celular para a página</h2>
+    <ol class="passos">
+      <li>No aplicativo, abra <strong>Ajustes</strong> e toque em <strong>Exportar backup</strong>. Mande o arquivo para você mesmo.</li>
+      <li>Na versão online, abra <strong>Ajustes</strong>, toque em <strong>Restaurar de um arquivo</strong> e escolha esse arquivo.</li>
+    </ol>
+    <p class="nota">O caminho de volta é o mesmo. Restaurar substitui o que estava lá.</p>
+  </section>
+  <section aria-labelledby="t-dif">
+    <h2 id="t-dif">Qual das duas usar</h2>
+    <p class="par">O <strong>aplicativo</strong> faz tudo: busca jogos no Comparajogos com capa e preço, e envia as partidas para a sua conta lá.</p>
+    <p class="par">A <strong>versão online</strong> tem a coleção, as partidas, as tabelas de pontuação e os gráficos de custo, sem instalar nada.
+      A busca de jogos e o envio ao Comparajogos ficam de fora, porque o site deles não atende a outras páginas.</p>
+    <p class="par">Nos dois, os dados ficam só no seu aparelho. Por isso um não enxerga o outro sem o backup.</p>
+  </section>
+</main>
+<footer><div class="wrap"><a href="https://github.com/matheusmerlim1/ludoteca-boardgames">Código da Ludoteca no GitHub</a></div></footer>
+<script>
+/* As versões vêm da página de releases, a mesma que o aplicativo consulta.
+   Sem rede (ou com o limite do GitHub estourado) fica o link que já está lá. */
+(function () {
+  var REPO = 'https://api.github.com/repos/matheusmerlim1/ludoteca-boardgames/releases?per_page=6';
+  function el(tag, texto, classe) {
+    var e = document.createElement(tag);
+    if (texto) e.textContent = texto;
+    if (classe) e.className = classe;
+    return e;
+  }
+  fetch(REPO).then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (lista) {
+    if (!lista.length) return;
+    var apk = (lista[0].assets || []).filter(function (a) { return /\.apk$/i.test(a.name); })[0];
+    if (apk) document.getElementById('baixar').href = apk.browser_download_url;
+    var caixa = document.createDocumentFragment();
+    lista.forEach(function (r) {
+      var div = el('div', '', 'versao'), h = el('h3', 'Versão ' + r.tag_name.replace(/^v/, ''));
+      var quando = el('time', new Date(r.published_at).toLocaleDateString('pt-BR'));
+      quando.dateTime = r.published_at.slice(0, 10);
+      h.appendChild(quando); div.appendChild(h);
+      var ul = el('ul'), tipo = '';
+      (r.body || '').split('\n').forEach(function (l) {
+        l = l.trim();
+        if (/^#/.test(l)) tipo = /corre/i.test(l) ? 'Correção' : /novidade/i.test(l) ? 'Novo' : '';
+        else if (l) {
+          var li = el('li');
+          if (tipo) li.appendChild(el('span', tipo, 'tipo'));
+          li.appendChild(document.createTextNode(l.replace(/^[-*•]\s*/, '')));
+          ul.appendChild(li);
+        }
+      });
+      if (ul.children.length) div.appendChild(ul);
+      caixa.appendChild(div);
+    });
+    var alvo = document.getElementById('versoes');
+    alvo.insertBefore(caixa, alvo.firstChild);
+  }).catch(function () {});
+})();
+</script>
+<!-- === Botao de volta ao portfolio - cole antes de </body> === -->
+<nav aria-label="Portf&oacute;lio">
+<a id="mr-portfolio-btn" href="https://matheusmerlim1.github.io/" target="_blank" rel="noopener"
+   aria-label="Portf&oacute;lio de Matheus Raposo (abre em nova aba)" title="Ver todos os meus projetos">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>
+  </svg>
+  <span>Portf&oacute;lio</span>
+</a>
+</nav>
+<style>
+#mr-portfolio-btn {
+  position: fixed; top: 12px; right: 12px; z-index: 2147483000;
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .42rem .8rem; border-radius: 999px;
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  color: #e8edf5; text-decoration: none; white-space: nowrap;
+  background: rgba(18,24,38,.92);
+  border: 1px solid rgba(88,166,255,.45);
+  box-shadow: 0 2px 12px rgba(0,0,0,.35);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  transition: transform .15s, border-color .15s, background .15s;
+}
+#mr-portfolio-btn:hover {
+  transform: translateY(-1px); color: #fff; text-decoration: none;
+  background: rgba(24,32,50,.96); border-color: #58a6ff;
+}
+#mr-portfolio-btn:focus-visible { outline: 2px solid #58a6ff; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(18,24,38,.92); }
+@media (max-width: 520px) {
+  #mr-portfolio-btn { padding: .45rem; }
+  #mr-portfolio-btn span { display: none; }
+}
+@media print { #mr-portfolio-btn { display: none; } }
+</style>
+<script>
+/* Abre espaco para o botao em vez de cobrir o que ja existia no canto.
+   1) empurra para a esquerda o conteudo da barra que ocupa aquele espaco;
+   2) se ainda sobrar sobreposicao, desloca o proprio item. */
+(function () {
+  var btn = document.getElementById('mr-portfolio-btn');
+  if (!btn) return;
+
+  var desfazer = [];
+
+  function limpar() {
+    for (var i = 0; i < desfazer.length; i++) desfazer[i]();
+    desfazer = [];
+  }
+
+  function guardar(el, prop) {
+    var antes = el.style[prop];
+    desfazer.push(function () { el.style[prop] = antes; });
+  }
+
+  /* item discreto = nao ocupa quase toda a largura; e um controle, rotulo ou icone */
+  function ehItem(el) {
+    if (!el || el === document.body || el === document.documentElement) return false;
+    return el.getBoundingClientRect().width < innerWidth * 0.7;
+  }
+
+  /* sobe ate a barra que contem o item (algo largo o bastante para ter padding) */
+  function barra(el) {
+    for (var n = 0; el && n < 8; n++, el = el.parentElement) {
+      if (el === document.body || el === document.documentElement) return null;
+      if (el.getBoundingClientRect().width >= innerWidth * 0.6) return el;
+    }
+    return null;
+  }
+
+  function encosta(a, b) {
+    return !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
+  }
+
+  function varrer() {
+    var r = btn.getBoundingClientRect();
+    var y = Math.round(r.top + r.height / 2);
+    var achados = [];
+    btn.style.visibility = 'hidden';
+    for (var x = Math.floor(r.right); x > r.left - 10; x -= 8) {
+      if (x < 1 || x > innerWidth - 1) continue;
+      var sob = document.elementFromPoint(x, y);
+      if (ehItem(sob) && achados.indexOf(sob) < 0) achados.push(sob);
+    }
+    btn.style.visibility = '';
+    return achados;
+  }
+
+  function ajustar() {
+    limpar();
+    var r = btn.getBoundingClientRect();
+    if (!r.width) return;
+    var reserva = Math.ceil(r.width + 20);
+
+    /* 1) padding na barra: desloca o conteudo dela para a esquerda */
+    var barras = [];
+    varrer().forEach(function (item) {
+      var b = barra(item);
+      if (b && barras.indexOf(b) < 0) barras.push(b);
+    });
+    barras.forEach(function (b) {
+      if ((parseFloat(getComputedStyle(b).paddingRight) || 0) >= reserva) return;
+      guardar(b, 'paddingRight');
+      b.style.paddingRight = reserva + 'px';
+    });
+
+    /* 2) o que continuar embaixo do botao (tipicamente position:absolute,
+          que nao anda com padding) e deslocado individualmente */
+    r = btn.getBoundingClientRect();
+    varrer().forEach(function (item) {
+      if (!encosta(item.getBoundingClientRect(), r)) return;
+      var cs = getComputedStyle(item);
+      if (cs.position === 'absolute' || cs.position === 'fixed') {
+        var atual = parseFloat(cs.right);
+        guardar(item, 'right');
+        item.style.right = (isNaN(atual) ? reserva : atual + reserva) + 'px';
+      } else {
+        guardar(item, 'marginRight');
+        item.style.marginRight =
+          ((parseFloat(cs.marginRight) || 0) + reserva) + 'px';
+      }
+    });
+
+    /* 3) rede de seguranca: o que insistir em ficar embaixo do botao e
+          deslocado no proprio elemento. transform sempre move, seja qual
+          for o position, o display ou o container. */
+    for (var tent = 0; tent < 3; tent++) {
+      r = btn.getBoundingClientRect();
+      var teimosos = varrer().filter(function (item) {
+        return encosta(item.getBoundingClientRect(), r);
+      });
+      if (!teimosos.length) break;
+      teimosos.forEach(function (item) {
+        var caixa = item.getBoundingClientRect();
+        var passo = Math.ceil(caixa.right - r.left + 10);
+        if (passo <= 0) return;
+        guardar(item, 'transform');
+        item.style.transform = 'translateX(-' + passo + 'px)';
+      });
+    }
+
+    btn.setAttribute('data-mr-ok', '1');   /* marca que o ajuste ja rodou */
+  }
+
+  var pendente = 0;
+  function agendar() {
+    /* sem requestAnimationFrame de proposito: ele nao dispara quando a pagina
+       esta em aba oculta ou em iframe fora da tela, e as leituras de layout
+       abaixo ja forcam o recalculo sozinhas */
+    clearTimeout(pendente);
+    pendente = setTimeout(ajustar, 60);
+  }
+
+  agendar();
+  addEventListener('DOMContentLoaded', agendar);
+  addEventListener('load', agendar);
+  addEventListener('resize', agendar);
+
+  /* muita pagina monta o cabecalho por JS depois do load; refaz o calculo
+     quando o DOM mudar e em algumas passadas tardias, por seguranca */
+  if (window.MutationObserver) {
+    new MutationObserver(agendar).observe(document.documentElement,
+      { childList: true, subtree: true });
+  }
+  [400, 1200, 3000].forEach(function (t) { setTimeout(agendar, t); });
+})();
+</script>
+<!-- === fim do botao === -->
+</body>
+</html>

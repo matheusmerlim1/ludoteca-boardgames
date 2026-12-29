@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -34,8 +35,16 @@ class BackupService {
     final dados = await _repo.exportAll();
     final json = const JsonEncoder.withIndent('  ').convert(dados);
 
-    final dir = await getTemporaryDirectory();
     final nome = 'ludoteca-${isoData(DateTime.now())}.json';
+
+    if (kIsWeb) {
+      // No navegador não há menu de compartilhar nem pasta temporária: o
+      // backup desce como download.
+      await FilePicker.saveFile(fileName: nome, bytes: utf8.encode(json));
+      return;
+    }
+
+    final dir = await getTemporaryDirectory();
     final arquivo = File(p.join(dir.path, nome));
     await arquivo.writeAsString(json);
 

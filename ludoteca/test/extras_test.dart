@@ -1,9 +1,13 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ludoteca/data/database.dart';
 import 'package:ludoteca/data/game_repository.dart';
+import 'package:ludoteca/services/game_catalog.dart';
+import 'package:ludoteca/models/play_score.dart';
+import 'package:ludoteca/models/play.dart';
 import 'package:ludoteca/models/extra.dart';
 import 'package:ludoteca/models/game.dart';
 import 'package:ludoteca/screens/costs_screen.dart';
@@ -188,6 +192,36 @@ void main() {
       expect(await d.getVersion(), AppDatabase.versaoAtual);
       expect((await d.query('marcador')).single['x'], 42, reason: 'o que já existia fica intacto');
       await db.close();
+    });
+
+    test('backup leva placar, preenchimento da tabela, pessoas e temas', () async {
+      final celular = AppDatabase.paraArquivo('${temp.path}/celular.db');
+      final de = GameRepository(database: celular);
+      final jogo = await de.insertGame(const Game(name: 'Ubongo'));
+      final partida = await de.insertPlay(Play(gameId: jogo, playedAt: DateTime(2026, 12, 1)));
+      await de.setScores(partida, const [
+        PlayScore(playerName: 'Ana', score: 12, won: true, detalhes: '{"t":"ubongo","v":{"rubi":3}}'),
+      ]);
+      await de.setGameTags(jogo, const [CatalogTag(name: 'Abstrato', kind: TagKind.tema)]);
+      // Passa por texto, como o arquivo de verdade.
+      final backup = jsonDecode(jsonEncode(await de.exportAll())) as Map<String, Object?>;
+      await celular.close();
+
+      final pagina = AppDatabase.paraArquivo('${temp.path}/pagina.db');
+      final para = GameRepository(database: pagina);
+      // Etiqueta criada antes: os ids de lá e de cá não coincidem.
+      final outro = await para.insertGame(const Game(name: 'Outro'));
+      await para.setGameTags(outro, const [CatalogTag(name: 'Festa', kind: TagKind.tema)]);
+      for (var i = 0; i < 2; i++) {
+        await para.importAll(backup);
+      }
+
+      final s = (await para.scoresFor(partida)).single;
+      expect((s.playerName, s.score, s.won), ('Ana', 12.0, true));
+      expect(s.detalhes, contains('rubi'));
+      expect(await para.playerNames(), ['Ana']);
+      expect((await para.tagsFor(jogo)).single.name, 'Abstrato');
+      await pagina.close();
     });
 
     test('backup leva os extras e a restauração os traz de volta', () async {

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <base href="/ludoteca-boardgames/app/">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ludoteca online</title>
+  <meta name="description" content="A Ludoteca no navegador: coleção de jogos de tabuleiro, partidas, placar e custos.">
+  <meta name="theme-color" content="#2A78D6">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body { margin: 0; background: #F9F9F7; color: #0B0B0B; }
+    .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    #abrindo { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center;
+      gap: 14px; font: 16px/1.5 system-ui, sans-serif; text-align: center; padding: 16px; }
+    #abrindo .nome { font-size: 1.3rem; font-weight: 600; }
+    #abrindo p { margin: 0; }
+    @media (prefers-color-scheme: dark) { body { background: #0D0D0D; color: #FFF; } }
+  </style>
+</head>
+<body>
+  <header class="so-leitor"><h1>Ludoteca online</h1></header>
+  <main id="abrindo">
+    <img src="icons/Icon-192.png" width="72" height="72" alt="">
+    <p class="nome">Ludoteca</p>
+    <p>Abrindo a sua coleção…</p>
+  </main>
+  <script>
+    // O Flutter avisa quando desenha a primeira tela.
+    addEventListener('flutter-first-frame', function () {
+      document.getElementById('abrindo').remove();
+      // O Flutter bloqueia o zoom e não marca o conteúdo principal.
+      var vp = document.querySelector('meta[flt-viewport]');
+      if (vp) vp.content = 'width=device-width, initial-scale=1';
+      var host = document.querySelector('flt-semantics-host');
+      if (host) host.setAttribute('role', 'main');
+    });
+  </script>
+  <script src="flutter_bootstrap.js?v=1.5.0-202612291204" async></script>
+</body>
+</html>

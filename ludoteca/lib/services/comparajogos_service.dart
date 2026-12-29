@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 
 import 'game_catalog.dart';
@@ -69,7 +70,11 @@ class ComparajogosService implements GameCatalog {
       );
     } catch (e) {
       throw CatalogException(
-        'Não consegui falar com o Comparajogos. Verifique a conexão.',
+        // O Comparajogos não aceita pedidos vindos de outras páginas.
+        kIsWeb
+            ? 'A busca no catálogo só funciona no app do celular. Aqui, '
+                'cadastre o jogo manualmente.'
+            : 'Não consegui falar com o Comparajogos. Verifique a conexão.',
       );
     }
 

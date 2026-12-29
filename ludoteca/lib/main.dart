@@ -1,11 +1,19 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/semantics.dart';
 import 'package:provider/provider.dart';
 
+import 'data/banco_da_plataforma.dart';
 import 'screens/home_shell.dart';
 import 'state/collection_store.dart';
 import 'theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  preparaBanco();
+  // No navegador o Flutter desenha num canvas: sem isto, leitor de tela não
+  // enxerga nada até alguém achar um botão escondido.
+  if (kIsWeb) SemanticsBinding.instance.ensureSemantics();
   runApp(const LudotecaApp());
 }
 

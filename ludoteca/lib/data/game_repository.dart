@@ -1038,6 +1038,13 @@ class GameRepository {
     final games = await db.query('games');
     final plays = await db.query('plays');
     final extras = await db.query('extras');
+    final placares = await db.query('play_scores');
+    // Pelo nome, e não pelo id: os ids das etiquetas mudam de um aparelho para
+    // o outro.
+    final etiquetas = await db.rawQuery('''
+      SELECT gt.game_id, t.name, t.kind
+      FROM game_tags gt JOIN tags t ON t.id = gt.tag_id
+    ''');
     return {
       'schema': 1,
       'exportado_em': DateTime.now().toIso8601String(),
@@ -1045,6 +1052,9 @@ class GameRepository {
       'partidas': plays,
       // Backup antigo não tem esta chave; a restauração trata como "nenhum".
       'extras': extras,
+      // Idem: até a 1.4 o placar e os temas ficavam de fora.
+      'placares': placares,
+      'etiquetas': etiquetas,
     };
   }
 
@@ -1058,6 +1068,8 @@ class GameRepository {
     final jogos = (data['jogos'] as List?) ?? const [];
     final partidas = (data['partidas'] as List?) ?? const [];
     final extras = (data['extras'] as List?) ?? const [];
+    final placares = (data['placares'] as List?) ?? const [];
+    final etiquetas = (data['etiquetas'] as List?) ?? const [];
 
     final db = await _db;
     var nJogos = 0;
@@ -1101,6 +1113,28 @@ class GameRepository {
 
       for (final raw in extras) {
         await txn.insert('extras', Map<String, Object?>.from(raw as Map));
+      }
+
+      for (final raw in placares) {
+        final m = Map<String, Object?>.from(raw as Map)..remove('id');
+        await txn.insert('play_scores', m);
+      }
+      await registrarJogadores(
+        {for (final raw in placares) '${(raw as Map)['player_name'] ?? ''}'},
+        txn: txn,
+      );
+
+      for (final raw in etiquetas) {
+        final m = raw as Map;
+        await txn.rawInsert(
+          'INSERT OR IGNORE INTO tags (name, kind) VALUES (?, ?)',
+          [m['name'], m['kind']],
+        );
+        await txn.rawInsert(
+          'INSERT OR IGNORE INTO game_tags (game_id, tag_id) '
+          'SELECT ?, id FROM tags WHERE name = ? AND kind = ?',
+          [m['game_id'], m['name'], m['kind']],
+        );
       }
     });
 

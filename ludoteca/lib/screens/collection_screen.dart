@@ -1,4 +1,5 @@
 ﻿import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:provider/provider.dart';
 
 import '../models/game.dart';
@@ -66,11 +67,13 @@ class _CollectionScreenState extends State<CollectionScreen> {
           child: Container(height: 1, color: viz.gridline),
         ),
         actions: [
-          IconButton(
-            onPressed: () => _atualizarTudo(context, store),
-            icon: const Icon(Icons.sync),
-            tooltip: 'Atualizar tudo',
-          ),
+          // Depende do catálogo, que não responde ao navegador.
+          if (!kIsWeb)
+            IconButton(
+              onPressed: () => _atualizarTudo(context, store),
+              icon: const Icon(Icons.sync),
+              tooltip: 'Atualizar tudo',
+            ),
           IconButton(
             onPressed: () => _compartilharColecao(context, store),
             icon: const Icon(Icons.ios_share),
@@ -127,6 +130,7 @@ class _CollectionScreenState extends State<CollectionScreen> {
             // iniciais é o sintoma, e o conserto tem de estar do lado do
             // sintoma. Escondido em Ajustes, ninguém liga o problema ao botão.
             if (!_faixaCapasOculta &&
+                !kIsWeb &&
                 (_buscaDeCapas != null || _semCapa(store) > 0))
               _FaixaCapas(
                 semCapa: _semCapa(store),
@@ -537,7 +541,11 @@ class _Body extends StatelessWidget {
       return _Empty(
         icon: Icons.casino_outlined,
         title: 'Sua estante está vazia',
-        message: 'Busque um jogo pelo nome e ele já vem com capa, número de '
+        message: kIsWeb
+            ? 'Para trazer a sua coleção: no app do celular, Ajustes › Exportar '
+                'backup. Aqui, Ajustes › Restaurar de um arquivo.\n\n'
+                'Os dados ficam só neste navegador.'
+            : 'Busque um jogo pelo nome e ele já vem com capa, número de '
             'jogadores, duração e preço preenchidos.\n\n'
             'Se você tem um backup da sua planilha, restaure primeiro em '
             'Ajustes — restaurar substitui a coleção inteira.',

@@ -12,6 +12,9 @@ dependencies:
 
   # Banco local. Todos os dados ficam no próprio celular.
   sqflite: ^2.3.3
+  # O mesmo banco na versão online (SQLite em WebAssembly). No Android não entra:
+  # só `banco_do_navegador.dart` o importa.
+  sqflite_common_ffi_web: ^1.1.0
   path: ^1.9.0
   path_provider: ^2.1.4
 

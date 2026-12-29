@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
@@ -115,11 +116,16 @@ class UpdateService {
   static const _canal = MethodChannel('ludoteca/atualizacao');
 
   /// Versão instalada (o `versionName` do APK, ex.: "1.1.0").
-  Future<String> installedVersion() async =>
-      await _canal.invokeMethod<String>('versao') ?? '0.0.0';
+  ///
+  /// Na página, a versão com que ela foi gerada (`gerar-web.ps1`).
+  Future<String> installedVersion() async => kIsWeb
+      ? const String.fromEnvironment('VERSAO', defaultValue: '0.0.0')
+      : await _canal.invokeMethod<String>('versao') ?? '0.0.0';
 
   /// O release mais novo, se for posterior ao instalado; senão `null`.
   Future<AppRelease?> checkForUpdate() async {
+    // A página já abre na versão publicada: não há o que instalar.
+    if (kIsWeb) return null;
     final release = await latestRelease();
     if (release == null) return null;
     final atual = await installedVersion();
