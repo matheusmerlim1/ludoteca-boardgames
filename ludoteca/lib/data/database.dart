@@ -54,6 +54,16 @@ class AppDatabase {
     )
   ''';
 
+  /// As fotos que a pessoa pôs no lugar dos ícones das tabelas de pontuação.
+  /// Chave = "tabela/linha"; imagem = PNG pequeno em base64, que já serve ao
+  /// backup do jeito que está.
+  static const _iconesDdl = '''
+    CREATE TABLE score_icons (
+      chave  TEXT PRIMARY KEY,
+      imagem TEXT NOT NULL
+    )
+  ''';
+
   static const _scoresIndexDdl =
       'CREATE INDEX idx_play_scores_play ON play_scores(play_id)';
 
@@ -242,7 +252,8 @@ class AppDatabase {
   ///          seguinte apaga a cópia zerada lá e manda a certa.
   /// v12 → v13: `play_scores.details`, a tabela de pontuação preenchida que deu
   ///          os pontos. Placar antigo fica com nulo: foi digitado à mão.
-  static const _version = 13;
+  /// v13 → v14: `score_icons`, as fotos das peças nas tabelas de pontuação.
+  static const _version = 14;
 
   Database? _db;
 
@@ -337,6 +348,7 @@ class AppDatabase {
         if (from < 13 && from >= 7) {
           await db.execute('ALTER TABLE play_scores ADD COLUMN details TEXT');
         }
+        if (from < 14) await db.execute(_iconesDdl);
       },
     );
   }
@@ -415,6 +427,7 @@ class AppDatabase {
     await db.execute(_settingsDdl);
     await db.execute(_scoresDdl);
     await db.execute(_scoresIndexDdl);
+    await db.execute(_iconesDdl);
     await db.execute(_playersDdl);
     await db.execute(_playersIndexDdl);
     await db.execute(_suggestionsDdl);

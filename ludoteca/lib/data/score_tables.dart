@@ -1,6 +1,7 @@
 import '../models/game.dart';
 import '../models/score_table.dart';
 import '../utils/format.dart';
+import 'score_tables_catalogo.dart';
 
 // As regras de pontuação dos jogos da coleção.
 //
@@ -46,6 +47,7 @@ final List<TabelaPontos> tabelasDePontos = [
   _alhambra,
   ..._diretas,
   ..._cooperativos,
+  ...tabelasDoCatalogo,
 ]..sort((a, b) => normalizaNome(a.nome).compareTo(normalizaNome(b.nome)));
 
 TabelaPontos? tabelaPorId(String? id) {
@@ -532,7 +534,7 @@ const _porPontos = <TabelaPontos>[
       LinhaPontos('ovos', '🥚', 'Ovos', dica: '1 ponto por ovo.'),
       LinhaPontos('comida', '🐛', 'Comida guardada nas cartas',
           dica: '1 ponto por ficha.'),
-      LinhaPontos('embaixo', '🂠', 'Cartas guardadas embaixo',
+      LinhaPontos('embaixo', '🎴', 'Cartas guardadas embaixo',
           dica: '1 ponto por carta.'),
       LinhaPontos('nectar', '🍯', 'Néctar (só com a Oceania)'),
     ],
@@ -964,17 +966,17 @@ const _forestShuffle = TabelaPontos(
         formula: _tilia,
         secao: 'Árvores',
         dica: '1 ponto cada, ou 3 se ninguém tiver mais tílias.'),
-    LinhaPontos('carvalho', '🌳', 'Carvalhos',
+    LinhaPontos('carvalho', '🪵', 'Carvalhos',
         formula: _carvalho,
         dica: '10 cada, se você tiver as 8 espécies de árvore.'),
     LinhaPontos('abeto', '🌲', 'Abetos-prateados', vale: 0),
-    LinhaPontos('cartasabeto', '🂠', 'Cartas presas aos abetos', vale: 2),
-    LinhaPontos('betula', '🌳', 'Bétulas'),
-    LinhaPontos('faia', '🌳', 'Faias',
+    LinhaPontos('cartasabeto', '🎴', 'Cartas presas aos abetos', vale: 2),
+    LinhaPontos('betula', '🍃', 'Bétulas'),
+    LinhaPontos('faia', '🍂', 'Faias',
         formula: _faia, dica: '5 cada, a partir de 4 faias.'),
     LinhaPontos('castanheira', '🌰', 'Castanheiras-da-índia',
         formula: _castanheira, dica: 'Quantidade vezes ela mesma, até 7.'),
-    LinhaPontos('douglas', '🌲', 'Abetos-de-douglas', vale: 5),
+    LinhaPontos('douglas', '🎄', 'Abetos-de-douglas', vale: 5),
     LinhaPontos('platano', '🍁', 'Plátanos',
         formula: _platano,
         dica: '1 ponto por árvore da floresta, para cada plátano.'),
@@ -1027,7 +1029,7 @@ const _forestShuffle = TabelaPontos(
     LinhaPontos('raposa', '🦊', 'Raposas',
         formula: _raposa, dica: '2 por lebre.'),
     LinhaPontos('corca', '🦌', 'Corças', vale: 0),
-    LinhaPontos('corcacartas', '🂠', 'Cartas com o símbolo de cada corça',
+    LinhaPontos('corcacartas', '🎴', 'Cartas com o símbolo de cada corça',
         vale: 3,
         dica: 'Para cada corça, conte as cartas com o mesmo símbolo de árvore, '
             'ela incluída. Some tudo.'),
@@ -1065,7 +1067,7 @@ const _forestShuffle = TabelaPontos(
         formula: _besouro, dica: '1 por animal com pata.'),
     LinhaPontos('formiga', '🐜', 'Formigas',
         formula: _formiga, dica: '2 por carta embaixo de árvore.'),
-    LinhaPontos('embaixo', '🂠', 'Cartas embaixo de árvores', vale: 0),
+    LinhaPontos('embaixo', '🎴', 'Cartas embaixo de árvores', vale: 0),
     LinhaPontos('caverna', '🕳️', 'Cartas na caverna',
         secao: 'Fora das árvores'),
     LinhaPontos('outras', '➕', 'Outros pontos (expansões)'),

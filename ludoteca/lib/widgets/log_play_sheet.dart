@@ -130,6 +130,7 @@ class _LogPlaySheetState extends State<LogPlaySheet> {
       placar: _placar,
       jogadores: _players,
       sugestoes: widget.sugestoesDeNome,
+      repositorio: context.read<CollectionStore>().repository,
       colecao: [
         for (final e in context.read<CollectionStore>().allEntries) e.game,
       ],

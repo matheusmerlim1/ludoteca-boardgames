@@ -211,8 +211,8 @@ faz parar de anotar.
 
 Na folha de registrar partida, **Marcar pontuação** abre a tabela do jogo, com a
 capa ao lado: você diz quantos tem de cada coisa e o app faz a conta, inclusive
-as que dependem dos outros jogadores (maiorias, empates divididos). Vale para os
-jogos da coleção, cada um com as suas regras:
+as que dependem dos outros jogadores (maiorias, empates divididos). São 220
+tabelas: as dos jogos da coleção e as dos mais bem colocados do catálogo.
 
 - **por pontos**, com rodadas quando o jogo tem (Sushi Go!, Alhambra, SCOUT);
 - **cooperativo**: a mesa ganha ou perde junta, com os pontos dela se houver;
@@ -221,7 +221,13 @@ jogos da coleção, cada um com as suas regras:
 Jogo sem tabela cai na geral, e "Trocar tabela" lista todas. O preenchimento fica
 em `play_scores.details`, então editar a partida reabre a tabela como estava.
 
-As regras vivem em `data/score_tables.dart`, escritas a partir dos manuais, e os
+Cada item tem o ícone da peça, na forma e na cor do jogo (`data/score_icons.dart`),
+com um selo do valor. É desenho nosso: a arte das cartas é das editoras e não entra
+no app. Quem quiser o ícone idêntico toca no item e usa a foto da própria peça, que
+fica só no aparelho (`score_icons` no banco) e vai no backup.
+
+As regras vivem em `data/score_tables.dart` (coleção) e
+`data/score_tables_catalogo.dart` (os demais), escritas a partir dos manuais, e os
 testes repetem os exemplos numéricos deles. Tabela que não pôde ser conferida tem
 `aviso`, que aparece na tela. Para acrescentar um jogo, basta uma `TabelaPontos`
 ali e um caso no teste.
@@ -526,7 +532,7 @@ ludoteca/lib/
     play_score.dart            PlayScore (jogador, pontos, venceu)
     score_table.dart           a conta das tabelas de pontuação
   data/
-    database.dart              schema SQLite e migrações (v13)
+    database.dart              schema SQLite e migrações (v14)
     score_tables.dart          as regras de pontuação de cada jogo
     game_repository.dart       todo o SQL vive aqui
   services/
@@ -575,7 +581,7 @@ ludoteca/lib/
 Nenhuma tela fala SQL: tudo passa por `game_repository.dart`. As métricas de custo
 são funções puras em `cost_stats.dart`, testadas sem banco e sem widget.
 
-O banco tem migrações versionadas (`onUpgrade`) e está na **v13**. Elas importam
+O banco tem migrações versionadas (`onUpgrade`) e está na **v14**. Elas importam
 mais do que parece: quem já tem o app instalado tem dados no aparelho, e uma
 versão nova abre o banco *antigo* dele. Se o `onUpgrade` falhar, o app quebra ao
 abrir e a coleção fica inacessível — o pior bug possível aqui, porque atinge
@@ -602,7 +608,7 @@ ludoteca/test/
   widgets_smoke_test.dart        gráficos renderizam nos dois temas
 ```
 
-439 testes, todos passando. Os de gráfico não checam aparência — checam que
+458 testes, todos passando. Os de gráfico não checam aparência — checam que
 renderizam sem exceção de painter, sem overflow de layout e com a extensão de tema
 presente, nos dois temas. Os de rede usam `MockClient`. Os de banco usam
 `sqflite_common_ffi`, que roda SQLite de verdade no desktop.

@@ -13,6 +13,7 @@ import 'package:ludoteca/screens/score_table_screen.dart';
 import 'package:ludoteca/state/collection_store.dart';
 import 'package:ludoteca/theme.dart';
 import 'package:ludoteca/widgets/log_play_sheet.dart';
+import 'package:ludoteca/widgets/score_line_icon.dart';
 import 'package:ludoteca/widgets/score_table_picker_sheet.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -271,6 +272,58 @@ void main() {
     expect(r!.placar.first.score, 12);
     expect(DetalhesDaTabela.deTexto(r!.placar.first.detalhes)!.valores,
         {'rubi': 3});
+  });
+
+  testWidgets('foto da peça no lugar do ícone, e de volta ao desenho',
+      (tester) async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    late Directory temp;
+    late AppDatabase db;
+    late GameRepository repo;
+    await tester.runAsync(() async {
+      temp = await Directory.systemTemp.createTemp('ludoteca_icone');
+      db = AppDatabase.paraArquivo('${temp.path}/t.db');
+      repo = GameRepository(database: db);
+      final icone = await File('web/icons/Icon-192.png').readAsBytes();
+      await repo.salvarIcone('ubongo', 'rubi', await miniaturaDaFoto(icone));
+      // O nome de uma tabela não pode puxar os ícones de outra parecida.
+      await repo.salvarIcone('ubongo-x', 'rubi', 'x');
+      expect((await repo.iconesDaTabela('ubongo')).keys, ['rubi']);
+
+      final backup = await repo.exportAll();
+      await repo.salvarIcone('ubongo', 'rubi', null);
+      await repo.importAll(backup);
+      await tester.pumpWidget(MaterialApp(
+        theme: buildTheme(Brightness.light),
+        home: ScoreTableScreen(
+          jogo: const Game(name: 'Ubongo'),
+          repositorio: repo,
+        ),
+      ));
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    });
+    addTearDown(() => tester.runAsync(() async {
+          await db.close();
+          await temp.delete(recursive: true);
+        }));
+    await tester.pump();
+    expect(find.byType(Image), findsOneWidget);
+
+    await tester.tap(find.text('Rubis (vermelhas)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Usar foto da peça'), findsOneWidget);
+    await tester.runAsync(() async {
+      await tester.tap(find.text('Voltar ao desenho'));
+      // O banco responde em tempo real, em mais de uma volta.
+      for (var i = 0; i < 10; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      }
+    });
+    await tester.pumpAndSettle();
+    expect(find.byType(Image), findsNothing);
+    expect(await tester.runAsync(() => repo.iconesDaTabela('ubongo')), isEmpty);
   });
 
   for (final (nome, tela, letra, tema) in [

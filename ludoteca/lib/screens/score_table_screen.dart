@@ -1,12 +1,17 @@
+import 'dart:convert';
+
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/game_repository.dart';
 import '../data/score_tables.dart';
 import '../models/game.dart';
 import '../models/play_score.dart';
 import '../models/score_table.dart';
 import '../theme.dart';
 import '../utils/format.dart';
+import '../widgets/score_line_icon.dart';
 import '../widgets/score_table_icon.dart';
 import '../widgets/score_table_picker_sheet.dart';
 
@@ -50,6 +55,7 @@ class ScoreTableScreen extends StatefulWidget {
     this.jogadores,
     this.sugestoes = const [],
     this.colecao = const [],
+    this.repositorio,
   });
 
   final Game jogo;
@@ -64,6 +70,9 @@ class ScoreTableScreen extends StatefulWidget {
   /// Para a lista de tabelas mostrar as capas.
   final List<Game> colecao;
 
+  /// Onde ficam as fotos dos ícones. Sem ele, só os desenhos do app.
+  final GameRepository? repositorio;
+
   static Future<List<PlayScore>?> abrir(
     BuildContext context, {
     required Game jogo,
@@ -72,6 +81,7 @@ class ScoreTableScreen extends StatefulWidget {
     int? jogadores,
     List<String> sugestoes = const [],
     List<Game> colecao = const [],
+    GameRepository? repositorio,
   }) =>
       Navigator.of(context).push<List<PlayScore>>(
         MaterialPageRoute(
@@ -83,6 +93,7 @@ class ScoreTableScreen extends StatefulWidget {
             jogadores: jogadores,
             sugestoes: sugestoes,
             colecao: colecao,
+            repositorio: repositorio,
           ),
         ),
       );
@@ -122,6 +133,8 @@ class _ScoreTableScreenState extends State<ScoreTableScreen> {
     _tabela = tabelaPorId(detalhes?.tabelaId) ?? doJogo;
     _rodadas = detalhes?.rodadas ?? _tabela.rodadas;
     _comoVenceu = detalhes?.comoVenceu;
+
+    _carregaFotos();
 
     _colunas = [
       for (final s in widget.placar)
@@ -167,6 +180,78 @@ class _ScoreTableScreenState extends State<ScoreTableScreen> {
   }
 
   final List<_Coluna> _removidas = [];
+
+  Map<String, Uint8List> _fotos = const {};
+
+  Future<void> _carregaFotos() async {
+    final repo = widget.repositorio;
+    if (repo == null) return;
+    final tabela = _tabela.id;
+    final fotos = await repo.iconesDaTabela(tabela);
+    // Trocou de tabela enquanto o banco respondia: esta resposta já é velha.
+    if (!mounted || tabela != _tabela.id) return;
+    setState(() => _fotos = {
+          for (final e in fotos.entries) e.key: base64Decode(e.value),
+        });
+  }
+
+  /// A explicação da linha e, com banco, a troca do ícone pela foto da peça.
+  Future<void> _abreLinha(LinhaPontos l) async {
+    final repo = widget.repositorio;
+    final acao = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Row(
+          children: [
+            ScoreLineIcon(
+              tabela: _tabela,
+              linha: l,
+              foto: _fotos[l.id],
+              tamanho: 56,
+            ),
+            const SizedBox(width: 12),
+            Expanded(child: Text(l.nome)),
+          ],
+        ),
+        content: Text(l.dica ?? 'Vale: ${l.resumo}.'),
+        actions: [
+          if (repo != null && _fotos[l.id] != null)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop('desenho'),
+              child: const Text('Voltar ao desenho'),
+            ),
+          if (repo != null)
+            TextButton(
+              onPressed: () => Navigator.of(context).pop('foto'),
+              child: const Text('Usar foto da peça'),
+            ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Entendi'),
+          ),
+        ],
+      ),
+    );
+    if (acao == null || repo == null || !mounted) return;
+
+    try {
+      String? imagem;
+      if (acao == 'foto') {
+        final r =
+            await FilePicker.pickFiles(type: FileType.image, withData: true);
+        final bytes = r?.files.firstOrNull?.bytes;
+        if (bytes == null) return;
+        imagem = await miniaturaDaFoto(bytes);
+      }
+      await repo.salvarIcone(_tabela.id, l.id, imagem);
+      await _carregaFotos();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+        content: Text('Não consegui usar essa imagem. Tente outra.'),
+      ));
+    }
+  }
 
   List<_Coluna> get _colunasDaConta => _tabela.cooperativo ? [_mesa] : _colunas;
 
@@ -271,7 +356,9 @@ class _ScoreTableScreenState extends State<ScoreTableScreen> {
       _rodada = 1;
       _vencedores = null;
       _comoVenceu = null;
+      _fotos = const {};
     });
+    await _carregaFotos();
   }
 
   void _salvar() {
@@ -394,6 +481,14 @@ class _ScoreTableScreenState extends State<ScoreTableScreen> {
           if (_tabela.cooperativo) _resultadoDaMesa(),
           if (_tabela.comoVence.isNotEmpty) _escolheComoVenceu(),
           if (_tabela.linhas.isNotEmpty)
+            Text(
+              widget.repositorio == null
+                  ? 'Toque num item para ver a regra.'
+                  : 'Toque num item para ver a regra ou trocar o ícone pela '
+                      'foto da sua peça.',
+              style: text.bodySmall,
+            ),
+          if (_tabela.linhas.isNotEmpty)
             _Grade(
               tabela: _tabela,
               colunas: _colunasDaConta,
@@ -402,6 +497,8 @@ class _ScoreTableScreenState extends State<ScoreTableScreen> {
               resultado: r,
               venceram: venceram,
               nome: (c) => identical(c, _mesa) ? 'Mesa' : _nome(c),
+              fotos: _fotos,
+              onLinha: _abreLinha,
               onDigitou: _digitou,
               onNome: _tabela.cooperativo ? null : _editaNome,
               onTrofeu: _tabela.cooperativo ? null : (c) => _marcaTrofeu(c, r),
@@ -646,6 +743,8 @@ class _Grade extends StatelessWidget {
     required this.resultado,
     required this.venceram,
     required this.nome,
+    required this.fotos,
+    required this.onLinha,
     required this.onDigitou,
     required this.onNome,
     required this.onTrofeu,
@@ -658,6 +757,8 @@ class _Grade extends StatelessWidget {
   final ResultadoTabela resultado;
   final Set<_Coluna> venceram;
   final String Function(_Coluna) nome;
+  final Map<String, Uint8List> fotos;
+  final void Function(LinhaPontos) onLinha;
   final void Function(LinhaPontos, String chave, _Coluna, String) onDigitou;
   final void Function(_Coluna)? onNome;
   final void Function(_Coluna)? onTrofeu;
@@ -690,7 +791,7 @@ class _Grade extends StatelessWidget {
 
     return LayoutBuilder(
       builder: (context, espaco) {
-        final wItem = (espaco.maxWidth * 0.46).clamp(140.0, 280.0);
+        final wItem = (espaco.maxWidth * 0.48).clamp(146.0, 300.0);
         final sobra = espaco.maxWidth - wItem;
         final wColuna = (sobra / colunas.length).clamp(84.0 * f, 180.0);
 
@@ -719,7 +820,15 @@ class _Grade extends StatelessWidget {
                           ),
                         ),
                       ),
-                    faixa(hLinha, _Item(linha: l), divisa: l.secao == null),
+                    faixa(
+                        hLinha,
+                        _Item(
+                          tabela: tabela,
+                          linha: l,
+                          foto: fotos[l.id],
+                          onTap: () => onLinha(l),
+                        ),
+                        divisa: l.secao == null),
                   ],
                   faixa(
                     hTotal,
@@ -877,74 +986,51 @@ class _Grade extends StatelessWidget {
   }
 }
 
-/// O nome da linha, com o desenho do item e quanto ele vale.
+/// O nome da linha, com a peça desenhada e quanto ela vale.
 class _Item extends StatelessWidget {
-  const _Item({required this.linha});
+  const _Item({
+    required this.tabela,
+    required this.linha,
+    required this.foto,
+    required this.onTap,
+  });
 
+  final TabelaPontos tabela;
   final LinhaPontos linha;
+  final Uint8List? foto;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final viz = context.viz;
-    final dica = linha.dica;
-
-    final corpo = Row(
-      children: [
-        ExcludeSemantics(
-          child: SizedBox(
-            width: 26,
-            child: Text(
-              linha.icone,
-              textScaler: TextScaler.noScaling,
-              style: const TextStyle(fontSize: 18),
-            ),
-          ),
-        ),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                linha.nome,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13, height: 1.15),
-              ),
-              Text(
-                linha.resumo,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 12, color: viz.inkSecondary),
-              ),
-            ],
-          ),
-        ),
-        if (dica != null)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Icon(Icons.help_outline, size: 15, color: viz.inkMuted),
-          ),
-      ],
-    );
-
-    if (dica == null) return corpo;
     return InkWell(
-      onTap: () => showDialog<void>(
-        context: context,
-        builder: (context) => AlertDialog(
-          title: Text('${linha.icone} ${linha.nome}'),
-          content: Text(dica),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Entendi'),
+      onTap: onTap,
+      child: Row(
+        children: [
+          ScoreLineIcon(tabela: tabela, linha: linha, foto: foto),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  linha.nome,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 13, height: 1.15),
+                ),
+                Text(
+                  linha.resumo,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 12, color: viz.inkSecondary),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
-      child: corpo,
     );
   }
 }

@@ -22,6 +22,12 @@ enum Empate {
 
   /// Todos os empatados levam o prêmio cheio.
   cheio,
+
+  /// Idem, mas empate no 1º deixa o 2º lugar sem prêmio (Lorenzo).
+  cheioSemSegundo,
+
+  /// Empatou, ninguém leva (os camelos do Jaipur).
+  somaSoSeUnico,
 }
 
 /// O que uma fórmula enxerga: os números deste jogador e os da mesa toda, na
@@ -38,6 +44,9 @@ class ContextoLinha {
   int n(String id) => todos[eu][id] ?? 0;
 
   bool tem(String id) => n(id) > 0;
+
+  /// Se a pessoa digitou algo ali, mesmo que zero.
+  bool preencheu(String id) => todos[eu].containsKey(id);
 
   /// Os números de todos os jogadores nesta linha, na ordem da mesa.
   List<int> mesa(String id) => [for (final m in todos) m[id] ?? 0];
@@ -61,6 +70,7 @@ class LinhaPontos {
     this.soFinal = false,
     this.comum = false,
     this.automatica = false,
+    this.soPreenchida = false,
     this.secao,
     this.dica,
   });
@@ -98,11 +108,27 @@ class LinhaPontos {
   /// Não se preenche: o app calcula a partir das outras.
   final bool automatica;
 
+  /// Em branco não pontua, mesmo que "nenhum" valha algo (as frutas do Sushi Go
+  /// Party só contam se estiverem no cardápio).
+  final bool soPreenchida;
+
   /// Título de seção que aparece acima desta linha.
   final String? secao;
 
   /// Explicação mais longa, no toque.
   final String? dica;
+
+  /// O valor em miniatura, para o selo embaixo do ícone: "+5", "−3", "1/5".
+  /// Nulo quando não há um número só.
+  String? get selo {
+    if (automatica || premios != null || degraus != null || formula != null) {
+      return null;
+    }
+    if (vale == 0) return null;
+    final v = vale > 0 ? '+$vale' : '−${vale.abs()}';
+    if (cada > 1) return '$v/$cada';
+    return vale == 1 && !simNao ? null : v;
+  }
 
   /// "5 pts cada", "1 pt a cada 3", "8 / 5 / 2 para quem tem mais".
   String get resumo {
@@ -118,6 +144,7 @@ class LinhaPontos {
   }
 
   int pontos(ContextoLinha c) {
+    if (soPreenchida && !c.preencheu(id)) return 0;
     final f = formula;
     if (f != null) return f(c);
     final n = c.n(id);
@@ -150,6 +177,10 @@ int premioDeMaioria(List<int> qtd, int eu, List<int> premios, Empate empate) {
       // Quem vem logo depois dos empatados em 1º é o 2º, não o 3º.
       final lugar = qtd.where((q) => q > n).toSet().length;
       return lugar < premios.length ? premios[lugar] : 0;
+    case Empate.cheioSemSegundo:
+      return acima < premios.length ? premios[acima] : 0;
+    case Empate.somaSoSeUnico:
+      return iguais == 1 && acima < premios.length ? premios[acima] : 0;
   }
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:ludoteca/data/score_icons.dart';
 import 'package:ludoteca/data/score_tables.dart';
 import 'package:ludoteca/models/game.dart';
 import 'package:ludoteca/models/score_table.dart';
@@ -113,10 +114,16 @@ void main() {
     test('nome parecido não engana', () {
       expect(de('Unmatched Aventuras: Contos Fantásticos'), 'unmatched-aventuras');
       expect(de('Unmatched: The Witcher – Aço e Prata'), 'unmatched');
-      expect(de('Bomb Busters'), isNull);
-      expect(de('Splendor Duel'), isNull);
+      expect(de('Bomb Busters'), 'bomb-busters');
+      expect(de('Splendor Duel'), 'splendor-duel');
+      expect(de('Splendor'), 'splendor');
+      expect(de('Azul: Pavilhão de Verão'), 'azul-pavilhao');
+      expect(de('Ticket to Ride: Europa'), 'ticket-to-ride-europa');
+      expect(de('Código Secreto: Dueto'), 'codigo-dueto');
+      expect(de('Skull King'), 'skull-king');
+      expect(de('Magic Maze'), isNull);
       expect(de('Fallout Shelter: The Board Game'), isNull);
-      expect(de('Sushi Go Party!'), isNull);
+      expect(de('Sushi Go Party!'), 'sushi-go-party');
       expect(de('Triomino'), isNull);
     });
 
@@ -327,6 +334,143 @@ void main() {
       expect(pts({'musgo': 2, 'mudas': 10}), 20);
       expect(pts({'musgo': 2, 'mudas': 9}), 0);
       expect(pts({'vagalume': 3, 'salamandra': 3}), 40);
+    });
+  });
+
+  group('catálogo: contas dos manuais', () {
+    test('Orléans: (5 postos + 2 cidadãos) x nível 4 = 28', () {
+      expect(soma('orleans', [{'nivel': 4, 'postos': 5, 'cidadaos': 2}]), [28]);
+    });
+
+    test('Bärenpark: o parque do exemplo vale 76', () {
+      expect(soma('barenpark', [
+        {'estatuas': 29, 'gobi': 17, 'coala': 19, 'polar': 8, 'panda': 3},
+      ]), [76]);
+    });
+
+    test('Targi: o exemplo do manual fecha em 33', () {
+      expect(soma('targi', [
+        {'cartas': 21, 'fichas': 3, 'especiais': 3, 'iguais': 1, 'diferentes': 1},
+      ]), [33]);
+    });
+
+    test('Flip 7: dobro, bônus e os 7 números', () {
+      expect(soma('flip-7', [
+        {'1#numeros': 36, '1#dobro': 1}, {'1#numeros': 36, '1#bonus': 10}, {'1#numeros': 49, '1#sete': 1}, //
+      ]), [72, 46, 64]);
+    });
+
+    test('Skull King: os quatro exemplos do manual', () {
+      int r(int rodada, int aposta, int feitas) => soma('skull-king', [
+            {'$rodada#aposta': aposta, '$rodada#feitas': feitas},
+          ]).single;
+      expect(r(5, 3, 3), 60);
+      expect(r(5, 2, 4), -20);
+      expect(r(7, 0, 0), 70);
+      expect(r(9, 0, 2), -90);
+    });
+
+    test('Skyjo: fechar sem ser o menor sozinho dobra', () {
+      expect(soma('skyjo', [
+        {'1#soma': 10, '1#fechou': 1}, {'1#soma': 24}, {'1#soma': 10}, //
+      ]), [20, 24, 10]);
+      expect(soma('skyjo', [{'1#soma': -2, '1#fechou': 1}, {'1#soma': -5}]), [-2, -5]);
+    });
+
+    test('Cabo: chamou com a menor soma zera; sem ela, +10', () {
+      expect(soma('cabo', [{'1#soma': 5, '1#chamou': 1}, {'1#soma': 5}]), [0, 5]);
+      expect(soma('cabo', [{'1#soma': 6, '1#chamou': 1}, {'1#soma': 5}]), [16, 5]);
+    });
+
+    test('Rummikub: quem bate leva a soma dos outros', () {
+      expect(soma('rummikub', [
+        {'1#bateu': 1}, {'1#sobrou': 12}, {'1#sobrou': 30}, //
+      ]), [42, -12, -30]);
+    });
+
+    test('Lost Cities: custo, apostas e bônus de 8 cartas', () {
+      expect(soma('lost-cities', [
+        {'1#s1': 35, '1#a1': 1, '1#q1': 8, '1#s2': 10, '1#a2': 2, '1#q2': 4},
+      ]), [(35 - 20) * 2 + 20 + (10 - 20) * 3]);
+      expect(soma('lost-cities', [{'1#q3': 0}]), [0]);
+    });
+
+    test('7 Wonders: símbolos ao quadrado mais 7 por trinca', () {
+      expect(soma('7-wonders', [
+        {'compasso': 3, 'engrenagem': 1, 'tabua': 2, 'moedas': 7},
+      ]), [9 + 1 + 4 + 7 + 2]);
+    });
+
+    test('Cascadia: bônus do maior corredor, por número de jogadores', () {
+      List<int> rio(List<int> n) => soma('cascadia', [for (final q in n) {'rio': q}]);
+      expect(rio([5, 4]), [7, 4]);
+      expect(rio([5, 5]), [6, 6]);
+      expect(rio([6, 4, 3]), [9, 5, 3]);
+      expect(rio([6, 6, 3]), [8, 8, 3]);
+      expect(rio([6, 6, 6]), [7, 7, 7]);
+      expect(rio([6, 4, 4]), [9, 4, 4]);
+      expect(rio([7]), [9]);
+    });
+
+    test('Ra: faraós, Nilo e civilizações', () {
+      final r = ResultadoTabela.calcular(tabelaPorId('ra')!, [
+        {'1#faraos': 3, '1#nilo': 4, '1#enchentes': 1, '1#civilizacao': 3},
+        {'1#faraos': 1, '1#nilo': 4, '1#civilizacao': 0},
+      ]);
+      expect([for (final k in ['1#faraos', '1#nilo', '1#civilizacao']) r.celula(0, k)], [5, 4, 5]);
+      expect([for (final k in ['1#faraos', '1#nilo', '1#civilizacao']) r.celula(1, k)], [-2, 0, -5]);
+    });
+
+    test('Five Tribes, Nidavellir, Imhotep, Harmonies e Scythe', () {
+      expect(soma('five-tribes', [{'vizires': 5}, {'vizires': 3}, {'vizires': 5}]), [15, 3, 15]);
+      expect(soma('nidavellir', [{'ferreiros': 3, 'cacadores': 4, 'mineiros': 5, 'qmineiros': 3}]), [12 + 16 + 15]);
+      expect(soma('imhotep', [{'estatuas': 3}, {'estatuas': 7}]), [6, 19]);
+      expect(soma('harmonies', [{'rio': 6}, {'rio': 8}, {'rio': 1}]), [15, 23, 0]);
+      expect(soma('scythe', [
+        {'popularidade': 7, 'estrelas': 6, 'territorios': 5, 'recursos': 5}, //
+      ]), [24 + 15 + 4]);
+    });
+
+    test('Agricola: o que falta tira ponto', () {
+      expect(soma('agricola', [{'campos': 0}]), [-7]);
+      expect(soma('agricola', [
+        {'campos': 5, 'pastos': 4, 'graos': 8, 'legumes': 4, 'ovelhas': 8, 'javalis': 7, 'vacas': 6}, //
+      ]), [28]);
+    });
+
+    test('Sushi Go Party: tofu demais, enguia, edamame e fruta fora do cardápio', () {
+      expect(soma('sushi-go-party', [{'1#tofu': 3, '1#enguia': 1, '1#edamame': 3}, {'1#edamame': 2}, {'1#edamame': 1}]), [3, 4, 2]);
+      expect(soma('sushi-go-party', [{'melancia': 0, 'laranja': 1, 'abacaxi': 4}]), [4]);
+    });
+
+    test('Jaipur e Lorenzo: empate na maioria', () {
+      expect(soma('jaipur', [{'1#camelos': 3}, {'1#camelos': 3}]), [0, 0]);
+      expect(soma('lorenzo', [{'militar': 9}, {'militar': 9}, {'militar': 4}]), [5, 5, 0]);
+      expect(soma('lorenzo', [{'militar': 9}, {'militar': 4}, {'militar': 4}]), [5, 2, 2]);
+    });
+  });
+
+  group('ícones', () {
+    test('toda linha tem ícone, e toda peça aponta para uma linha', () {
+      for (final t in [tabelaGeral, ...tabelasDePontos]) {
+        expect(t.icone, isNotEmpty, reason: t.id);
+        for (final l in t.linhas) {
+          expect(l.icone, isNotEmpty, reason: '${t.id}/${l.id}');
+        }
+      }
+      for (final e in pecasCadastradas.entries) {
+        final linhas = {'*', for (final l in tabelaPorId(e.key)!.linhas) l.id};
+        expect(e.value.difference(linhas), isEmpty, reason: e.key);
+      }
+    });
+
+    test('selo com o valor', () {
+      String? selo(String t, String l) =>
+          tabelaPorId(t)!.linhas.firstWhere((x) => x.id == l).selo;
+      expect(selo('ubongo', 'rubi'), '+4');
+      expect(selo('monkey-palace', 'sapo'), '−3');
+      expect(selo('fotossintese', 'luz'), '+1/3');
+      expect(selo('white-castle', 'trilha'), isNull);
     });
   });
 

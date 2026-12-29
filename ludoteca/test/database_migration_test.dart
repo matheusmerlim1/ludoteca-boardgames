@@ -583,7 +583,7 @@ void main() {
   group('migração v12 → v13 (tabela de pontuação)', () {
     test('placar antigo continua lá, e o novo guarda o preenchimento',
         () async {
-      // Um banco v12 de verdade: o atual, sem a coluna que a v13 acrescenta.
+      // Um banco v12 de verdade: o atual, sem o que a v13 e a v14 acrescentam.
       final novo = AppDatabase.paraArquivo(caminho);
       final antes = await novo.db;
       await antes.insert('games', {'name': 'Ubongo', 'created_at': '2026-01-01'});
@@ -595,6 +595,7 @@ void main() {
         'won': 1,
       });
       await antes.execute('ALTER TABLE play_scores DROP COLUMN details');
+      await antes.execute('DROP TABLE score_icons');
       await antes.setVersion(12);
       await novo.close();
 

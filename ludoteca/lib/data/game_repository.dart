@@ -403,6 +403,36 @@ class GameRepository {
     });
   }
 
+  /// Fotos no lugar dos ícones de uma tabela: id da linha -> PNG em base64.
+  Future<Map<String, String>> iconesDaTabela(String tabela) async {
+    final db = await _db;
+    final linhas = await db.query(
+      'score_icons',
+      where: "chave LIKE ? || '/%'",
+      whereArgs: [tabela],
+    );
+    return {
+      for (final m in linhas)
+        (m['chave'] as String).substring(tabela.length + 1):
+            m['imagem'] as String,
+    };
+  }
+
+  /// Nulo volta ao desenho do app.
+  Future<void> salvarIcone(String tabela, String linha, String? imagem) async {
+    final db = await _db;
+    final chave = '$tabela/$linha';
+    if (imagem == null) {
+      await db.delete('score_icons', where: 'chave = ?', whereArgs: [chave]);
+    } else {
+      await db.insert(
+        'score_icons',
+        {'chave': chave, 'imagem': imagem},
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+  }
+
   /// Com quem você joga, de quem mais joga para quem menos joga.
   ///
   /// Alimenta a sugestão ao anotar o placar: você joga quase sempre com as
@@ -1055,6 +1085,7 @@ class GameRepository {
       // Idem: até a 1.4 o placar e os temas ficavam de fora.
       'placares': placares,
       'etiquetas': etiquetas,
+      'icones': await db.query('score_icons'),
     };
   }
 
@@ -1123,6 +1154,14 @@ class GameRepository {
         {for (final raw in placares) '${(raw as Map)['player_name'] ?? ''}'},
         txn: txn,
       );
+
+      // Backup sem esta chave é de antes das fotos: não apaga as de agora.
+      if (data['icones'] is List) {
+        await txn.delete('score_icons');
+        for (final raw in data['icones'] as List) {
+          await txn.insert('score_icons', Map<String, Object?>.from(raw as Map));
+        }
+      }
 
       for (final raw in etiquetas) {
         final m = raw as Map;

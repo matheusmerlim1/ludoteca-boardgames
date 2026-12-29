@@ -1,7 +1,7 @@
 name: ludoteca
 description: Gerenciador da minha coleção de jogos de tabuleiro.
 publish_to: "none"
-version: 1.5.0+8
+version: 1.6.0+9
 
 environment:
   sdk: ">=3.4.0 <4.0.0"
