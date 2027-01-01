@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../models/game.dart';
 import '../models/play.dart';
+import '../stats/periodo.dart';
 import '../utils/format.dart';
 
 /// Monta e compartilha textos da coleção.
@@ -85,12 +86,7 @@ class ShareService {
     final partidas = contagem.values.fold<int>(0, (a, b) => a + b);
 
     // Horas do mês, somando o cronometrado com a média de cada jogo.
-    var minutos = 0;
-    for (final e in ordenado) {
-      final jogo = porId(e.key);
-      final media = jogo?.game.averagePlaytime;
-      if (media != null) minutos += media * e.value;
-    }
+    final minutos = minutosJogados(doMes, porId);
 
     final linhas = <String>[
       '🎲 ${mesAnoLongo(mes)}',
@@ -107,6 +103,18 @@ class ShareService {
 
     return linhas.join('\n');
   }
+
+  /// A legenda da imagem de um período: os totais e os cinco mais jogados.
+  /// Num ano cabem dezenas de jogos, e a lista toda enterraria a imagem.
+  String textoDoPeriodo(Periodo periodo, ResumoDoPeriodo r) => [
+        '🎲 ${periodo.titulo}',
+        '${contagemPartidas(r.partidas)} · '
+            '${r.jogos.length} ${r.jogos.length == 1 ? 'jogo' : 'jogos'}'
+            '${r.minutos > 0 ? ' · ${horas(r.minutos / 60)} de mesa' : ''}',
+        '',
+        for (final j in r.jogos.take(5))
+          '• ${j.entry.displayName} — ${j.partidas}×',
+      ].join('\n');
 
   /// Abre a folha de compartilhamento do Android com o texto.
   Future<void> compartilhar(String texto, {String? assunto}) async {

@@ -268,6 +268,15 @@ abre a folha do Android. Na imagem saem só o mês, o ano e os círculos — set
 navegação, contagem de partidas e a legenda com os nomes ficam de fora, senão a
 imagem vira o mesmo texto que ela veio substituir.
 
+### Imagem do ano, semestre, trimestre ou últimos 6 meses
+
+Na aba **Mês**, **Imagem do ano ou do período** monta um cartaz com as capas de
+tudo que foi à mesa, do mais jogado ao menos, cada uma com o número de partidas, e
+os totais em cima. **NOVO** marca o jogo cuja primeira partida caiu no período
+(quem tem partidas antigas da planilha, sem data, não ganha o selo). Partidas sem
+data não entram em nenhum período. As horas levam `≈` quando alguma partida usou a
+média do jogo. O desenho tem largura fixa e sai com 1080 px em qualquer tela.
+
 ### Compartilhar a coleção
 
 O botão manda **exatamente a lista que está na tela**, com o filtro aplicado. Se

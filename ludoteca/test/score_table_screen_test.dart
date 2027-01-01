@@ -318,7 +318,9 @@ void main() {
     await tester.runAsync(() async {
       await tester.tap(find.text('Voltar ao desenho'));
       // O banco responde em tempo real, em mais de uma volta.
-      for (var i = 0; i < 10; i++) {
+      for (var i = 0;
+          i < 100 && find.byType(Image).evaluate().isNotEmpty;
+          i++) {
         await tester.pump(const Duration(milliseconds: 100));
         await Future<void>.delayed(const Duration(milliseconds: 50));
       }

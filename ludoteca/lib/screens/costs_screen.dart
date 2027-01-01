@@ -6,6 +6,7 @@ import '../models/extra.dart';
 import '../stats/cost_stats.dart';
 import '../state/collection_store.dart';
 import '../theme.dart';
+import 'period_image_screen.dart';
 import '../utils/format.dart';
 import '../widgets/chart_card.dart';
 import '../widgets/donut_chart.dart';
@@ -152,6 +153,28 @@ class _CostsScreenState extends State<CostsScreen> {
 
       case _Aba.mes:
         return [
+          if (store.todasPartidas.isNotEmpty) ...[
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: const Icon(Icons.grid_view),
+                title: const Text('Imagem do ano ou do período'),
+                subtitle: const Text(
+                  'Ano, semestre, trimestre ou últimos 6 meses',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => PeriodImageScreen(
+                      plays: store.todasPartidas,
+                      entryPorId: store.entryById,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           PlayBubbles(
             plays: store.todasPartidas,
             entryPorId: store.entryById,
